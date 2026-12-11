@@ -4,7 +4,8 @@ import { gsap } from 'gsap';
 
 export interface ButtonConfig
 {
-    texture: Texture;
+    texture?: Texture;
+    background?: Container;
     text?: string;
     textStyle?: TextStyleOptions;
     onTap?: () => void;
@@ -15,7 +16,7 @@ export interface ButtonConfig
 export class Button extends Container
 {
     private readonly content = new Container();
-    private readonly background: Sprite;
+    private readonly background: Container;
     private readonly textLabel: Text;
 
     private readonly hoverScale: number;
@@ -37,9 +38,23 @@ export class Button extends Container
         this.addChild(this.content);
 
         // Background
-        this.background = new Sprite(config.texture);
-        this.background.anchor.set(0.5);
+        if (config.background)
+        {
+            this.background = config.background;
+        }
+        else if (config.texture)
+        {
+            const sprite = new Sprite(config.texture);
 
+            sprite.anchor.set(0.5);
+
+            this.background = sprite;
+        }
+        else
+        {
+            throw new Error('Button requires a texture or background');
+        }
+        
         this.content.addChild(this.background);
 
         // Text
@@ -185,6 +200,11 @@ export class Button extends Container
 
     public setTexture(texture: Texture): void
     {
+        if (!(this.background instanceof Sprite))
+        {
+            throw new Error('Button background is not a Sprite');
+        }
+
         this.background.texture = texture;
 
         this.updateHitArea();

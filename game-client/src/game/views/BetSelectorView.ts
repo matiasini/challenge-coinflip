@@ -1,16 +1,22 @@
 import { Container, Graphics, Text } from 'pixi.js';
+
+import { DrafteaButton } from '../ui/DrafteaButton.ts';
 import { GameTexts } from '../config/GameTexts.ts';
 
 export class BetSelectorView extends Container
 {
     private static readonly MIN_BET: number = 1;
     private static readonly BET_STEP: number = 10;
+    private static readonly QUICK_BETS = [10, 50, 100, 500];
 
     private readonly betText: Text;
     private readonly multiplierText: Text;
     private readonly payoutText: Text;
 
-    private readonly buttons: Container[] = [];
+    private readonly minusButton: DrafteaButton;
+    private readonly plusButton: DrafteaButton;
+
+    private readonly quickBetButtons = new Map<number, DrafteaButton>();
 
     private currentBet: number = 10;
     private maxBet: number = 0;
@@ -34,12 +40,12 @@ export class BetSelectorView extends Container
 
         this.betText = this.createText('', 38, 0xffffff, 0, -65);
 
-        this.createButton('-', -150, -65, 65, 55, () =>
+        this.minusButton = this.createButton('-', -150, -65, 65, 55, () =>
         {
             this.setBet(this.currentBet - BetSelectorView.BET_STEP);
         });
 
-        this.createButton('+', 150, -65, 65, 55, () =>
+        this.plusButton = this.createButton('+', 150, -65, 65, 55, () =>
         {
             this.setBet(this.currentBet + BetSelectorView.BET_STEP);
         });
@@ -52,8 +58,10 @@ export class BetSelectorView extends Container
         this.multiplierText = this.createText(GameTexts.EmptyValue, 30, 0xe6b653, -95, 95);
         this.payoutText = this.createText(GameTexts.EmptyValue, 30, 0xffffff, 95, 95);
 
-        this.refreshBet();
+        this.refresh();
     }
+
+    // Visual creation
 
     private createBackground(): void
     {
@@ -86,59 +94,32 @@ export class BetSelectorView extends Container
         return text;
     }
 
-    private createButton(label: string, x: number, y: number, width: number, height: number, onTap: () => void): void
+    private createButton(label: string, x: number, y: number, width: number, height: number, onTap: () => void): DrafteaButton
     {
-        const button = new Container();
-
-        const background = new Graphics();
-
-        background.roundRect(
-            -width / 2,
-            -height / 2,
-            width,
-            height,
-            8
-        );
-
-        background.fill(0x35445e);
-
-        button.addChild(background);
-
-        const text = new Text(
+        const button = new DrafteaButton(
             {
+                width: width,
+                height: height,
                 text: label,
-                style:
-                    {
-                        fontSize: 24,
-                        fontWeight: 'bold',
-                        fill: 0xffffff
-                    }
+                onTap: onTap
             });
 
-        text.anchor.set(0.5);
-
-        button.addChild(text);
-
         button.position.set(x, y);
-        button.eventMode = 'static';
-        button.cursor = 'pointer';
-
-        button.on('pointertap', onTap);
 
         this.addChild(button);
 
-        this.buttons.push(button);
+        return button;
     }
 
     private createQuickBetButtons(): void
     {
-        const amounts = [10, 50, 100, 500];
+        const amounts = BetSelectorView.QUICK_BETS;
 
         for (let i = 0; i < amounts.length; i++)
         {
             const amount = amounts[i];
 
-            this.createButton(
+            const button = this.createButton(
                 amount.toString(),
                 -141 + i * 94,
                 5,
@@ -149,7 +130,16 @@ export class BetSelectorView extends Container
                     this.setBet(amount);
                 }
             );
+
+            this.quickBetButtons.set(amount, button);
         }
+    }
+
+    // Bet management
+
+    public get bet(): number
+    {
+        return this.currentBet;
     }
 
     public setBet(bet: number): void
@@ -173,8 +163,8 @@ export class BetSelectorView extends Container
 
         this.currentBet = bet;
 
-        this.refreshBet();
         this.clearQuote();
+        this.refresh();
 
         this.onChanged(bet);
     }
@@ -183,21 +173,12 @@ export class BetSelectorView extends Container
     {
         this.maxBet = Math.max(0, Math.floor(maxBet));
 
-        if (this.currentBet > this.maxBet || this.currentBet === 0)
-        {
-            this.setBet(this.currentBet);
-        }
+        this.setBet(this.currentBet);
+
+        this.refreshButtons();
     }
 
-    public get bet(): number
-    {
-        return this.currentBet;
-    }
-
-    private refreshBet(): void
-    {
-        this.betText.text = this.currentBet.toFixed(2);
-    }
+    // Quote presentation
 
     public setQuote(multiplier: number, potentialPayout: number): void
     {
@@ -207,19 +188,43 @@ export class BetSelectorView extends Container
 
     public clearQuote(): void
     {
-        this.multiplierText.text = '—';
-        this.payoutText.text = '—';
+        this.multiplierText.text = GameTexts.EmptyValue;
+        this.payoutText.text = GameTexts.EmptyValue;
     }
+
+    // Visual refresh
+
+    private refresh(): void
+    {
+        this.betText.text = this.currentBet.toFixed(2);
+
+        this.refreshButtons();
+    }
+
+    private refreshButtons(): void
+    {
+        const canDecrease = this.currentBet > BetSelectorView.MIN_BET;
+        const canIncrease = this.currentBet < this.maxBet;
+
+        this.minusButton.setEnabled(this.enabled && canDecrease);
+        this.plusButton.setEnabled(this.enabled && canIncrease);
+
+        for (const [amount, button] of this.quickBetButtons)
+        {
+            const available = amount <= this.maxBet;
+            const selected = amount === this.currentBet;
+
+            button.setEnabled(this.enabled && available);
+            button.setSelected(selected);
+        }
+    }
+
+    // Interaction
 
     public setEnabled(enabled: boolean): void
     {
         this.enabled = enabled;
 
-        for (const button of this.buttons)
-        {
-            button.eventMode = this.enabled ? 'static' : 'none';
-        }
-
-        this.alpha = enabled ? 1 : 0.5;
+        this.refreshButtons();
     }
 }
