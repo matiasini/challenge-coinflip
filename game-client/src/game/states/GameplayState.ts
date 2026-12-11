@@ -14,6 +14,10 @@ import { BalanceView } from '../views/BalanceView.ts';
 import { CoinView } from '../views/CoinView.ts';
 import { SideSelectorView } from '../views/SideSelectorView.ts';
 import { BetSelectorView } from '../views/BetSelectorView.ts';
+import { NetworkManager } from '../../framework/network/NetworkManager.ts';
+
+import { GetQuoteMessage } from '../network/messages/GetQuoteMessage.ts';
+import { QuoteMessage } from '../network/messages/QuoteMessage.ts';
 
 export class GameplayState extends AbstractState
 {
@@ -25,6 +29,9 @@ export class GameplayState extends AbstractState
     private sideSelector!: SideSelectorView;
     private betSelector!: BetSelectorView;
 
+    private currentQuote: QuoteMessage | null = null;
+    private pendingQuoteRequestId: string | null = null;
+    
     constructor()
     {
         super(GameStateId.Gameplay);
@@ -38,8 +45,63 @@ export class GameplayState extends AbstractState
         this.createBetSelector();
 
         EventBus.subscribe(BalanceChangedEvent, this.onBalanceChanged);
+        
+        NetworkManager.instance.subscribe(QuoteMessage, this.onQuoteReceived);
+        this.requestQuote();
     }
 
+    private requestQuote(): void
+    {
+        this.currentQuote = null;
+        this.pendingQuoteRequestId = null;
+
+        this.betSelector.clearQuote();
+
+        const bet = this.betSelector.bet;
+
+        if (bet <= 0)
+        {
+            return;
+        }
+
+        this.pendingQuoteRequestId = NetworkManager.instance.send(new GetQuoteMessage(bet));
+    }
+
+    private readonly onQuoteReceived = (message: QuoteMessage): void =>
+    {
+        if (message.reqId !== this.pendingQuoteRequestId)
+        {
+            return;
+        }
+
+        if (message.bet !== this.betSelector.bet)
+        {
+            return;
+        }
+
+        this.pendingQuoteRequestId = null;
+
+        const expiresAt = Date.parse(message.expiresAt);
+
+        if (!Number.isFinite(expiresAt) || expiresAt <= Date.now())
+        {
+            return;
+        }
+
+        if (!Number.isFinite(message.multiplier) || message.multiplier <= 0)
+        {
+            return;
+        }
+
+        this.currentQuote = message;
+
+        const potentialPayout = message.bet * message.multiplier;
+
+        this.betSelector.setQuote(message.multiplier, potentialPayout);
+
+        if (GameplayState.DEBUG_LOGS) { console.log('[Gameplay] Quote received:', message);}
+    };
+    
     private createBalanceView(): void
     {
         this.balanceView = new BalanceView();
@@ -97,10 +159,9 @@ export class GameplayState extends AbstractState
 
     private readonly onBetChanged = (bet: number): void =>
     {
-        if (GameplayState.DEBUG_LOGS)
-        {
-            console.log('[Gameplay] Bet changed:', bet);
-        }
+        if (GameplayState.DEBUG_LOGS) { console.log('[Gameplay] Bet changed:', bet);}
+
+        this.requestQuote();
     };
 
     private readonly onBalanceChanged = (event: BalanceChangedEvent): void =>
@@ -111,5 +172,6 @@ export class GameplayState extends AbstractState
     protected override onDestroy(): void
     {
         EventBus.unsubscribe(BalanceChangedEvent, this.onBalanceChanged);
+        NetworkManager.instance.unsubscribe(QuoteMessage, this.onQuoteReceived);
     }
 }

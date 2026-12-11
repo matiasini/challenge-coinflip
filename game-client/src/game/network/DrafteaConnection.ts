@@ -10,6 +10,8 @@ import { MessageId } from './MessageId.ts';
 
 import { WelcomeMessage } from './messages/WelcomeMessage.ts';
 import type { WelcomeMessageData } from './messages/WelcomeMessage.ts';
+import { QuoteMessage } from './messages/QuoteMessage.ts';
+import type { QuoteMessageData } from './messages/QuoteMessage.ts';
 
 export class DrafteaConnection implements INetworkConnection
 {
@@ -18,7 +20,6 @@ export class DrafteaConnection implements INetworkConnection
     private socket: WebSocket | null = null;
 
     private onMessage: ((message: NetworkMessage) => void) | null = null;
-    private requestId: number = 0;
 
     private static readonly DEBUG_LOGS: boolean = true;
     
@@ -86,7 +87,7 @@ export class DrafteaConnection implements INetworkConnection
         return this.socket?.readyState === WebSocket.OPEN;
     }
 
-    public send(message: NetworkMessage): void
+    public send(message: NetworkMessage): string | null
     {
         if (!(message instanceof DrafteaMessage))
         {
@@ -98,20 +99,33 @@ export class DrafteaConnection implements INetworkConnection
             throw new Error('Draftea socket is not connected');
         }
 
+        const reqId = this.generateRequestId();
+        
         const data =
             {
                 ...message,
-                reqId: this.generateRequestId()
+                reqId: reqId
             };
 
         const json = JSON.stringify(data);
+
+        try
+        {
+            this.socket.send(json);
+        }
+        catch (error)
+        {
+            console.error('[Draftea] Send failed:', error);
+
+            return null;
+        }
 
         if (DrafteaConnection.DEBUG_LOGS)
         {
             console.log('[Draftea] Sent:', json);
         }
 
-        this.socket.send(json);
+        return reqId;
     }
 
     private handleMessage(data: unknown): void
@@ -152,12 +166,16 @@ export class DrafteaConnection implements INetworkConnection
         {
             case MessageId.Welcome:
 
-                this.onMessage?.(
-                    new WelcomeMessage(json as WelcomeMessageData)
-                );
+                this.onMessage?.(new WelcomeMessage(json as WelcomeMessageData));
 
                 break;
+                
+            case MessageId.Quote:
+            {
+                this.onMessage?.(new QuoteMessage(json as QuoteMessageData));
 
+                break;
+            }
             default:
                 console.warn('[Draftea] Unhandled message:', json.type);
                 break;
@@ -166,8 +184,6 @@ export class DrafteaConnection implements INetworkConnection
 
     private generateRequestId(): string
     {
-        this.requestId++;
-
-        return `c${this.requestId}`;
+        return crypto.randomUUID();
     }
 }

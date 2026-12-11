@@ -8,7 +8,7 @@ export interface INetworkConnection
 
     disconnect(): void;
 
-    send(message: NetworkMessage): void;
+    send(message: NetworkMessage): string | null;
 
     isConnected(): boolean;
 }

@@ -67,9 +67,9 @@ export class NetworkManager
 
     // Send messages
 
-    public send(message: NetworkMessage): void
+    public send(message: NetworkMessage): string | null
     {
-        this.getConnection().send(message);
+        return this.getConnection().send(message);
     }
 
     // Subscriptions

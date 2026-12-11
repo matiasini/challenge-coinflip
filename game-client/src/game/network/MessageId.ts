@@ -1,5 +1,8 @@
 export enum MessageId
 {
     Hello = 'hello',
-    Welcome = 'welcome'
+    Welcome = 'welcome',
+
+    GetQuote = 'get_quote',
+    Quote = 'quote'
 }
