@@ -8,6 +8,8 @@ import { Button } from '../../framework/ui/Button.ts';
 import { GameStateId } from '../GameStateId.ts';
 import { MainMenuLayout } from '../layouts/MainMenuLayout.ts';
 import { ImageId, AudioId } from '../GameAssets.ts';
+import { EventBus } from '../../framework/events/EventBus.ts';
+import {BalanceChangedEvent} from "../events/BalanceChangedEvent.ts";
 
 export class MainMenuState extends AbstractState
 {
@@ -43,12 +45,21 @@ export class MainMenuState extends AbstractState
                     //this.changeState(GameStateId.Gameplay);
 
                     this.connectToServer();
+
+                    EventBus.publish(new BalanceChangedEvent(1500));
                 }
             });
 
         this.addElement(playButton, GameLayer.UI, MainMenuLayout.playButton);
+
+        EventBus.subscribe(BalanceChangedEvent, this.onBalanceChanged);
     }
 
+    private onBalanceChanged(event: BalanceChangedEvent): void
+    {
+        console.log('New balance:', event.balance);
+    }
+    
     private connectToServer(): void
     {
         const url = 'ws://localhost:8081/games/coinflip?userId=test';
