@@ -1,4 +1,5 @@
 import { Container, Graphics, Text } from 'pixi.js';
+import { GameTexts } from '../config/GameTexts.ts';
 
 export class BetSelectorView extends Container
 {
@@ -29,7 +30,7 @@ export class BetSelectorView extends Container
 
         this.createBackground();
 
-        this.createText('BET AMOUNT', 18, 0x99a9c4, 0, -118);
+        this.createText(GameTexts.BetAmount, 18, 0x99a9c4, 0, -118);
 
         this.betText = this.createText('', 38, 0xffffff, 0, -65);
 
@@ -45,11 +46,11 @@ export class BetSelectorView extends Container
 
         this.createQuickBetButtons();
 
-        this.createText('MULTIPLIER', 16, 0x99a9c4, -95, 55);
-        this.createText('POTENTIAL PAYOUT', 16, 0x99a9c4, 95, 55);
+        this.createText(GameTexts.Multiplier, 16, 0x99a9c4, -95, 55);
+        this.createText(GameTexts.PotentialPayout, 16, 0x99a9c4, 95, 55);
 
-        this.multiplierText = this.createText('—', 30, 0xe6b653, -95, 95);
-        this.payoutText = this.createText('—', 30, 0xffffff, 95, 95);
+        this.multiplierText = this.createText(GameTexts.EmptyValue, 30, 0xe6b653, -95, 95);
+        this.payoutText = this.createText(GameTexts.EmptyValue, 30, 0xffffff, 95, 95);
 
         this.refreshBet();
     }

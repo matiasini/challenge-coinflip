@@ -1,6 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 
 import { CoinSide } from '../gameplay/CoinSide.ts';
+import { GameTexts } from '../config/GameTexts.ts';
 
 export class SideSelectorView extends Container
 {
@@ -42,12 +43,18 @@ export class SideSelectorView extends Container
     private createButton(side: CoinSide, background: Graphics): Container
     {
         const button = new Container();
+        let buttonText: string = GameTexts.Heads;
 
+        if (side === CoinSide.Tails)
+        {
+            buttonText = GameTexts.Tails;
+        }
+        
         button.addChild(background);
 
         const label = new Text(
             {
-                text: side.toUpperCase(),
+                text: buttonText,
                 style:
                     {
                         fontSize: 24,

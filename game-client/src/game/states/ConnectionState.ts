@@ -13,6 +13,7 @@ import { ConnectionLayout } from '../layouts/ConnectionLayout.ts';
 import { HelloMessage } from '../network/messages/HelloMessage.ts';
 import { WelcomeMessage } from '../network/messages/WelcomeMessage.ts';
 import { PlayerData } from '../data/PlayerData.ts';
+import { GameTexts } from '../config/GameTexts.ts';
 
 export class ConnectionState extends AbstractState
 {
@@ -20,7 +21,7 @@ export class ConnectionState extends AbstractState
 
     private statusText!: Text;
 
-    private statusMessage: string = 'Connecting';
+    private statusMessage: string = GameTexts.Connecting;
     private animateStatus: boolean = true;
 
     private elapsedTime: number = 0;
@@ -43,7 +44,7 @@ export class ConnectionState extends AbstractState
     {
         this.statusText = new Text(
             {
-                text: 'Connecting...',
+                text: GameTexts.Connecting,
                 style:
                     {
                         fill: 0xffffff,
@@ -139,7 +140,7 @@ export class ConnectionState extends AbstractState
     {
         if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Connected');}
 
-        this.setStatus('Initializing session');
+        this.setStatus(GameTexts.InitializingSession);
 
         NetworkManager.instance.send(new HelloMessage('1.0.0'));
     };
@@ -148,14 +149,14 @@ export class ConnectionState extends AbstractState
     {
         if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Disconnected:', message.code);}
 
-        this.setError('Disconnected');
+        this.setError(GameTexts.Disconnected);
     };
 
     private readonly onConnectionError = (message: ConnectionErrorMessage): void =>
     {
         console.error('[ConnectionState] Connection error:', message.message);
 
-        this.setError('Connection failed');
+        this.setError(GameTexts.ConnectionFailed);
     };
 
     protected override onDestroy(): void

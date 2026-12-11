@@ -7,6 +7,7 @@ import { Loader } from '../../framework/ui/Loader.ts';
 import { AssetBundle } from '../GameAssets.ts';
 import { GameStateId } from '../GameStateId.ts';
 import { LoadingLayout } from '../layouts/LoadingLayout.ts';
+import { GameTexts } from '../config/GameTexts.ts';
 
 export class LoadingState extends AbstractState
 {
@@ -23,7 +24,7 @@ export class LoadingState extends AbstractState
 
         this.loadAssets().catch((error) =>
         {
-            this.loader.setText('Loading failed');
+            this.loader.setText(GameTexts.LoadingFailed);
 
             console.error(error);
         });
@@ -37,7 +38,7 @@ export class LoadingState extends AbstractState
                 height: 24,
                 backgroundColor: 0x393949,
                 fillColor: 0x398ee2,
-                text: 'Loading assets...',
+                text: GameTexts.Loading,
                 showPercentage: true
             });
 

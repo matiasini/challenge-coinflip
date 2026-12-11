@@ -1,4 +1,5 @@
 import { Container, Graphics, Text } from 'pixi.js';
+import { GameTexts } from '../config/GameTexts.ts';
 
 export class CoinView extends Container
 {
@@ -9,8 +10,8 @@ export class CoinView extends Container
     {
         super();
 
-        this.heads = this.createFace('H', 'HEADS');
-        this.tails = this.createFace('T', 'TAILS');
+        this.heads = this.createFace('H', GameTexts.Heads);
+        this.tails = this.createFace('T', GameTexts.Tails);
 
         this.addChild(this.heads);
         this.addChild(this.tails);

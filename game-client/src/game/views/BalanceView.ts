@@ -3,6 +3,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { EventBus } from '../../framework/events/EventBus.ts';
 import { BalanceChangedEvent } from '../events/BalanceChangedEvent.ts';
 import { PlayerData } from '../data/PlayerData.ts';
+import { GameTexts } from '../config/GameTexts.ts';
 
 export class BalanceView extends Container
 {
@@ -25,7 +26,7 @@ export class BalanceView extends Container
 
         const label = new Text(
             {
-                text: 'BALANCE',
+                text: GameTexts.Balance,
                 style:
                     {
                         fontSize: 16,
