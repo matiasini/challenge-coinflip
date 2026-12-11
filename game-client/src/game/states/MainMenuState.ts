@@ -11,6 +11,8 @@ import { ImageId, AudioId } from '../GameAssets.ts';
 
 export class MainMenuState extends AbstractState
 {
+    private socket: WebSocket | null = null;
+    
     constructor(engine: GameEngine)
     {
         super(GameStateId.MainMenu, engine);
@@ -38,10 +40,45 @@ export class MainMenuState extends AbstractState
                 {
                     this.engine.audio.play(AudioId.Click);
                     
-                    this.changeState(GameStateId.Gameplay);
+                    //this.changeState(GameStateId.Gameplay);
+
+                    this.connectToServer();
                 }
             });
 
         this.addElement(playButton, GameLayer.UI, MainMenuLayout.playButton);
+    }
+
+    private connectToServer(): void
+    {
+        const url = 'ws://localhost:8081/games/coinflip?userId=test';
+
+        this.socket = new WebSocket(url);
+
+        this.socket.onopen = () =>
+        {
+            console.log('[WebSocket] Connected');
+        };
+
+        this.socket.onmessage = (event) =>
+        {
+            console.log('[WebSocket] Received:', event.data);
+        };
+
+        this.socket.onerror = (event) =>
+        {
+            console.error('[WebSocket] Error:', event);
+        };
+
+        this.socket.onclose = (event) =>
+        {
+            console.log('[WebSocket] Disconnected:', event.code, event.reason);
+        };
+    }
+
+    protected override onDestroy(): void
+    {
+        this.socket?.close();
+        this.socket = null;
     }
 }
