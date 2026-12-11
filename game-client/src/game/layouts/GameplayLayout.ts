@@ -44,5 +44,48 @@ export const GameplayLayout =
                         scaleMode: ScaleMode.Fit,
                         maxScale: 1.6
                     }
-            } satisfies LayoutConfig
+            } satisfies LayoutConfig,
+        sideSelector:
+        {
+                portrait:
+                    {
+                            x: 0.5,
+                            y: 0.52,
+                            width: 0.88,
+                            height: 0.09,
+                            scaleMode: ScaleMode.Fit,
+                            maxScale: 1.2
+                    },
+                landscape:
+                    {
+                            x: 0.75,
+                            y: 0.15,
+                            width: 0.42,
+                            height: 0.18,
+                            scaleMode: ScaleMode.Fit,
+                            maxScale: 1.2
+                    }
+        } satisfies LayoutConfig,
+
+        betSelector:
+        {
+                portrait:
+                    {
+                            x: 0.5,
+                            y: 0.73,
+                            width: 0.88,
+                            height: 0.28,
+                            scaleMode: ScaleMode.Fit,
+                            maxScale: 1.2
+                    },
+                landscape:
+                    {
+                            x: 0.75,
+                            y: 0.49,
+                            width: 0.42,
+                            height: 0.44,
+                            scaleMode: ScaleMode.Fit,
+                            maxScale: 1.2
+                    }
+        } satisfies LayoutConfig
     };
