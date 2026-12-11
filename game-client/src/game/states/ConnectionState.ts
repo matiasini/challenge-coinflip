@@ -10,8 +10,8 @@ import { ConnectionErrorMessage } from '../../framework/network/messages/Connect
 
 import { GameStateId } from '../GameStateId.ts';
 import { ConnectionLayout } from '../layouts/ConnectionLayout.ts';
-import { HelloMessage } from '../network/messages/HelloMessage.ts';
-import { WelcomeMessage } from '../network/messages/WelcomeMessage.ts';
+import { OutgoingHelloMessage } from '../network/messages/outgoing/OutgoingHelloMessage.ts';
+import { IncomingHelloMessage } from '../network/messages/incoming/IncomingHelloMessage.ts';
 import { PlayerData } from '../data/PlayerData.ts';
 import { GameTexts } from '../config/GameTexts.ts';
 
@@ -108,7 +108,7 @@ export class ConnectionState extends AbstractState
         NetworkManager.instance.subscribe(ConnectedMessage, this.onConnected);
         NetworkManager.instance.subscribe(DisconnectedMessage, this.onDisconnected);
         NetworkManager.instance.subscribe(ConnectionErrorMessage, this.onConnectionError);
-        NetworkManager.instance.subscribe(WelcomeMessage, this.onWelcome);
+        NetworkManager.instance.subscribe(IncomingHelloMessage, this.onWelcome);
     }
 
     private unsubscribeMessages(): void
@@ -116,10 +116,10 @@ export class ConnectionState extends AbstractState
         NetworkManager.instance.unsubscribe(ConnectedMessage, this.onConnected);
         NetworkManager.instance.unsubscribe(DisconnectedMessage, this.onDisconnected);
         NetworkManager.instance.unsubscribe(ConnectionErrorMessage, this.onConnectionError);
-        NetworkManager.instance.unsubscribe(WelcomeMessage, this.onWelcome);
+        NetworkManager.instance.unsubscribe(IncomingHelloMessage, this.onWelcome);
     }
 
-    private readonly onWelcome = (message: WelcomeMessage): void =>
+    private readonly onWelcome = (message: IncomingHelloMessage): void =>
     {
         if (ConnectionState.DEBUG_LOGS)
         {
@@ -142,7 +142,7 @@ export class ConnectionState extends AbstractState
 
         this.setStatus(GameTexts.InitializingSession);
 
-        NetworkManager.instance.send(new HelloMessage('1.0.0'));
+        NetworkManager.instance.send(new OutgoingHelloMessage('1.0.0'));
     };
     
     private readonly onDisconnected = (message: DisconnectedMessage): void =>

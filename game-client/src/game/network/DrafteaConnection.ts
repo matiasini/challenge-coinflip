@@ -8,10 +8,10 @@ import { ConnectionErrorMessage } from '../../framework/network/messages/Connect
 import { DrafteaMessage } from './DrafteaMessage.ts';
 import { MessageId } from './MessageId.ts';
 
-import { WelcomeMessage } from './messages/WelcomeMessage.ts';
-import type { WelcomeMessageData } from './messages/WelcomeMessage.ts';
-import { QuoteMessage } from './messages/QuoteMessage.ts';
-import type { QuoteMessageData } from './messages/QuoteMessage.ts';
+import { IncomingHelloMessage } from './messages/incoming/IncomingHelloMessage.ts';
+import type { WelcomeMessageData } from './messages/incoming/IncomingHelloMessage.ts';
+import { IncomingGetQuoteMessage } from './messages/incoming/IncomingGetQuoteMessage.ts';
+import type { QuoteMessageData } from './messages/incoming/IncomingGetQuoteMessage.ts';
 
 export class DrafteaConnection implements INetworkConnection
 {
@@ -166,13 +166,13 @@ export class DrafteaConnection implements INetworkConnection
         {
             case MessageId.Welcome:
 
-                this.onMessage?.(new WelcomeMessage(json as WelcomeMessageData));
+                this.onMessage?.(new IncomingHelloMessage(json as WelcomeMessageData));
 
                 break;
                 
             case MessageId.Quote:
             {
-                this.onMessage?.(new QuoteMessage(json as QuoteMessageData));
+                this.onMessage?.(new IncomingGetQuoteMessage(json as QuoteMessageData));
 
                 break;
             }

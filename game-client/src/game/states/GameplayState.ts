@@ -16,8 +16,8 @@ import { SideSelectorView } from '../views/SideSelectorView.ts';
 import { BetSelectorView } from '../views/BetSelectorView.ts';
 import { NetworkManager } from '../../framework/network/NetworkManager.ts';
 
-import { GetQuoteMessage } from '../network/messages/GetQuoteMessage.ts';
-import { QuoteMessage } from '../network/messages/QuoteMessage.ts';
+import { OutgoingGetQuoteMessage } from '../network/messages/outgoing/OutgoingGetQuoteMessage.ts';
+import { IncomingGetQuoteMessage } from '../network/messages/incoming/IncomingGetQuoteMessage.ts';
 
 export class GameplayState extends AbstractState
 {
@@ -29,7 +29,7 @@ export class GameplayState extends AbstractState
     private sideSelector!: SideSelectorView;
     private betSelector!: BetSelectorView;
 
-    private currentQuote: QuoteMessage | null = null;
+    private currentQuote: IncomingGetQuoteMessage | null = null;
     private pendingQuoteRequestId: string | null = null;
     
     constructor()
@@ -46,7 +46,7 @@ export class GameplayState extends AbstractState
 
         EventBus.subscribe(BalanceChangedEvent, this.onBalanceChanged);
         
-        NetworkManager.instance.subscribe(QuoteMessage, this.onQuoteReceived);
+        NetworkManager.instance.subscribe(IncomingGetQuoteMessage, this.onQuoteReceived);
         this.requestQuote();
     }
 
@@ -64,10 +64,10 @@ export class GameplayState extends AbstractState
             return;
         }
 
-        this.pendingQuoteRequestId = NetworkManager.instance.send(new GetQuoteMessage(bet));
+        this.pendingQuoteRequestId = NetworkManager.instance.send(new OutgoingGetQuoteMessage(bet));
     }
 
-    private readonly onQuoteReceived = (message: QuoteMessage): void =>
+    private readonly onQuoteReceived = (message: IncomingGetQuoteMessage): void =>
     {
         if (message.reqId !== this.pendingQuoteRequestId)
         {
@@ -172,6 +172,6 @@ export class GameplayState extends AbstractState
     protected override onDestroy(): void
     {
         EventBus.unsubscribe(BalanceChangedEvent, this.onBalanceChanged);
-        NetworkManager.instance.unsubscribe(QuoteMessage, this.onQuoteReceived);
+        NetworkManager.instance.unsubscribe(IncomingGetQuoteMessage, this.onQuoteReceived);
     }
 }

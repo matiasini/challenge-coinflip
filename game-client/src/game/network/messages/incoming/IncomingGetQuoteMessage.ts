@@ -1,5 +1,5 @@
-import { DrafteaMessage } from '../DrafteaMessage.ts';
-import { MessageId } from '../MessageId.ts';
+import { DrafteaMessage } from '../../DrafteaMessage.ts';
+import { MessageId } from '../../MessageId.ts';
 
 export interface QuoteMessageData
 {
@@ -10,7 +10,7 @@ export interface QuoteMessageData
     expiresAt: string;
 }
 
-export class QuoteMessage extends DrafteaMessage
+export class IncomingGetQuoteMessage extends DrafteaMessage
 {
     public readonly reqId: string;
     public readonly quoteId: string;

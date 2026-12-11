@@ -1,7 +1,7 @@
-import { DrafteaMessage } from '../DrafteaMessage.ts';
-import { MessageId } from '../MessageId.ts';
+import { DrafteaMessage } from '../../DrafteaMessage.ts';
+import { MessageId } from '../../MessageId.ts';
 
-export class HelloMessage extends DrafteaMessage
+export class OutgoingHelloMessage extends DrafteaMessage
 {
     public readonly clientVersion: string;
 
