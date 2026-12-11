@@ -9,11 +9,14 @@ import { MainMenuLayout } from '../layouts/MainMenuLayout.ts';
 import { ImageId, AudioId } from '../GameAssets.ts';
 import { EventBus } from '../../framework/events/EventBus.ts';
 import {BalanceChangedEvent} from "../events/BalanceChangedEvent.ts";
+import { NetworkManager } from '../../framework/network/NetworkManager.ts';
+
+import { ConnectedMessage } from '../../framework/network/messages/ConnectedMessage.ts';
+import { DisconnectedMessage } from '../../framework/network/messages/DisconnectedMessage.ts';
+import { ConnectionErrorMessage } from '../../framework/network/messages/ConnectionErrorMessage.ts';
 
 export class MainMenuState extends AbstractState
 {
-    private socket: WebSocket | null = null;
-    
     constructor()
     {
         super(GameStateId.MainMenu);
@@ -21,9 +24,28 @@ export class MainMenuState extends AbstractState
 
     public init(): void
     {
+        NetworkManager.instance.subscribe(ConnectedMessage, this.onConnected);
+        NetworkManager.instance.subscribe(DisconnectedMessage, this.onDisconnected);
+        NetworkManager.instance.subscribe(ConnectionErrorMessage, this.onConnectionError);
+        
         this.enter();
     }
 
+    private readonly onConnected = (_message: ConnectedMessage): void =>
+    {
+        console.log('[MainMenu] Connected to server');
+    };
+
+    private readonly onDisconnected = (message: DisconnectedMessage): void =>
+    {
+        console.log('[MainMenu] Disconnected:', message.code, message.reason);
+    };
+
+    private readonly onConnectionError = (message: ConnectionErrorMessage): void =>
+    {
+        console.error('[MainMenu] Connection error:', message.errorCode, message.message);
+    };
+    
     private enter(): void
     {
         const sprite = new Sprite(Assets.get(ImageId.Hero));
@@ -43,8 +65,7 @@ export class MainMenuState extends AbstractState
                     
                     //this.changeState(GameStateId.Gameplay);
 
-                    this.connectToServer();
-
+                    NetworkManager.instance.connect();
                     EventBus.publish(new BalanceChangedEvent(1500));
                 }
             });
@@ -59,36 +80,11 @@ export class MainMenuState extends AbstractState
         console.log('New balance:', event.balance);
     }
     
-    private connectToServer(): void
-    {
-        const url = 'ws://localhost:8081/games/coinflip?userId=test';
-
-        this.socket = new WebSocket(url);
-
-        this.socket.onopen = () =>
-        {
-            console.log('[WebSocket] Connected');
-        };
-
-        this.socket.onmessage = (event) =>
-        {
-            console.log('[WebSocket] Received:', event.data);
-        };
-
-        this.socket.onerror = (event) =>
-        {
-            console.error('[WebSocket] Error:', event);
-        };
-
-        this.socket.onclose = (event) =>
-        {
-            console.log('[WebSocket] Disconnected:', event.code, event.reason);
-        };
-    }
 
     protected override onDestroy(): void
     {
-        this.socket?.close();
-        this.socket = null;
+        NetworkManager.instance.unsubscribe(ConnectedMessage, this.onConnected);
+        NetworkManager.instance.unsubscribe(DisconnectedMessage, this.onDisconnected);
+        NetworkManager.instance.unsubscribe(ConnectionErrorMessage, this.onConnectionError);
     }
 }
