@@ -10,6 +10,9 @@ import { ConnectionErrorMessage } from '../../framework/network/messages/Connect
 
 import { GameStateId } from '../GameStateId.ts';
 import { ConnectionLayout } from '../layouts/ConnectionLayout.ts';
+import { HelloMessage } from '../network/messages/HelloMessage.ts';
+import { WelcomeMessage } from '../network/messages/WelcomeMessage.ts';
+import { PlayerData } from '../data/PlayerData.ts';
 
 export class ConnectionState extends AbstractState
 {
@@ -104,6 +107,7 @@ export class ConnectionState extends AbstractState
         NetworkManager.instance.subscribe(ConnectedMessage, this.onConnected);
         NetworkManager.instance.subscribe(DisconnectedMessage, this.onDisconnected);
         NetworkManager.instance.subscribe(ConnectionErrorMessage, this.onConnectionError);
+        NetworkManager.instance.subscribe(WelcomeMessage, this.onWelcome);
     }
 
     private unsubscribeMessages(): void
@@ -111,8 +115,24 @@ export class ConnectionState extends AbstractState
         NetworkManager.instance.unsubscribe(ConnectedMessage, this.onConnected);
         NetworkManager.instance.unsubscribe(DisconnectedMessage, this.onDisconnected);
         NetworkManager.instance.unsubscribe(ConnectionErrorMessage, this.onConnectionError);
+        NetworkManager.instance.unsubscribe(WelcomeMessage, this.onWelcome);
     }
 
+    private readonly onWelcome = (message: WelcomeMessage): void =>
+    {
+        if (ConnectionState.DEBUG_LOGS)
+        {
+            console.log('[ConnectionState] Welcome received');
+            console.log('[ConnectionState] User:', message.userId);
+            console.log('[ConnectionState] Balance:', message.balance);
+        }
+
+        PlayerData.instance.setUserId(message.userId);
+        PlayerData.instance.setBalance(message.balance);
+
+        this.changeState(GameStateId.Gameplay);
+    };
+    
     // Network callbacks
 
     private readonly onConnected = (_message: ConnectedMessage): void =>
@@ -120,8 +140,10 @@ export class ConnectionState extends AbstractState
         if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Connected');}
 
         this.setStatus('Initializing session');
-    };
 
+        NetworkManager.instance.send(new HelloMessage('1.0.0'));
+    };
+    
     private readonly onDisconnected = (message: DisconnectedMessage): void =>
     {
         if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Disconnected:', message.code);}
