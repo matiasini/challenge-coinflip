@@ -60,6 +60,6 @@ export class LoadingState extends AbstractState
     {
         this.loader.setProgress(1, false);
 
-        this.changeState(GameStateId.MainMenu);
+        this.changeState(GameStateId.Connection);
     }
 }

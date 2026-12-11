@@ -1,0 +1,143 @@
+import { Text } from 'pixi.js';
+
+import { AbstractState } from '../../framework/AbstractState.ts';
+import { GameLayer } from '../../framework/GameLayers.ts';
+
+import { NetworkManager } from '../../framework/network/NetworkManager.ts';
+import { ConnectedMessage } from '../../framework/network/messages/ConnectedMessage.ts';
+import { DisconnectedMessage } from '../../framework/network/messages/DisconnectedMessage.ts';
+import { ConnectionErrorMessage } from '../../framework/network/messages/ConnectionErrorMessage.ts';
+
+import { GameStateId } from '../GameStateId.ts';
+import { ConnectionLayout } from '../layouts/ConnectionLayout.ts';
+
+export class ConnectionState extends AbstractState
+{
+    private static readonly DEBUG_LOGS: boolean = true;
+
+    private statusText!: Text;
+
+    private statusMessage: string = 'Connecting';
+    private animateStatus: boolean = true;
+
+    private elapsedTime: number = 0;
+    private dotCount: number = 0;
+
+    constructor()
+    {
+        super(GameStateId.Connection);
+    }
+
+    public init(): void
+    {
+        this.createStatusText();
+        this.subscribeMessages();
+
+        NetworkManager.instance.connect();
+    }
+
+    private createStatusText(): void
+    {
+        this.statusText = new Text(
+            {
+                text: 'Connecting...',
+                style:
+                    {
+                        fill: 0xffffff,
+                        fontSize: 32,
+                        fontWeight: 'bold',
+                        align: 'center'
+                    }
+            });
+
+        this.statusText.anchor.set(0.5);
+
+        this.addElement(
+            this.statusText,
+            GameLayer.UI,
+            ConnectionLayout.statusText
+        );
+    }
+
+    public update(deltaTime: number): void
+    {
+        if (!this.animateStatus)
+        {
+            return;
+        }
+
+        this.elapsedTime += deltaTime;
+
+        if (this.elapsedTime >= 0.4)
+        {
+            this.elapsedTime = 0;
+
+            this.dotCount = (this.dotCount + 1) % 4;
+
+            this.statusText.text = this.statusMessage + '.'.repeat(this.dotCount);
+        }
+    }
+
+    private setStatus(message: string, animate: boolean = true): void
+    {
+        this.statusMessage = message;
+        this.animateStatus = animate;
+
+        this.elapsedTime = 0;
+        this.dotCount = 0;
+
+        this.statusText.text = message;
+        this.statusText.style.fill = 0xffffff;
+    }
+
+    private setError(message: string): void
+    {
+        this.setStatus(message, false);
+
+        this.statusText.style.fill = 0xff7777;
+    }
+
+    // Network subscriptions
+
+    private subscribeMessages(): void
+    {
+        NetworkManager.instance.subscribe(ConnectedMessage, this.onConnected);
+        NetworkManager.instance.subscribe(DisconnectedMessage, this.onDisconnected);
+        NetworkManager.instance.subscribe(ConnectionErrorMessage, this.onConnectionError);
+    }
+
+    private unsubscribeMessages(): void
+    {
+        NetworkManager.instance.unsubscribe(ConnectedMessage, this.onConnected);
+        NetworkManager.instance.unsubscribe(DisconnectedMessage, this.onDisconnected);
+        NetworkManager.instance.unsubscribe(ConnectionErrorMessage, this.onConnectionError);
+    }
+
+    // Network callbacks
+
+    private readonly onConnected = (_message: ConnectedMessage): void =>
+    {
+        if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Connected');}
+
+        this.setStatus('Initializing session');
+    };
+
+    private readonly onDisconnected = (message: DisconnectedMessage): void =>
+    {
+        if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Disconnected:', message.code);}
+
+        this.setError('Disconnected');
+    };
+
+    private readonly onConnectionError = (message: ConnectionErrorMessage): void =>
+    {
+        console.error('[ConnectionState] Connection error:', message.message);
+
+        this.setError('Connection failed');
+    };
+
+    protected override onDestroy(): void
+    {
+        this.unsubscribeMessages();
+    }
+}
