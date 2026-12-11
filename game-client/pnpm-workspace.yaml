@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@pixi/sound@6.2.0'
