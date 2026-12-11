@@ -1,7 +1,6 @@
 import { Assets, Sprite } from 'pixi.js';
 
 import { AbstractState } from '../../framework/AbstractState.ts';
-import type { GameEngine } from '../../framework/GameEngine.ts';
 import { GameLayer } from '../../framework/GameLayers.ts';
 import { Button } from '../../framework/ui/Button.ts';
 
@@ -15,9 +14,9 @@ export class MainMenuState extends AbstractState
 {
     private socket: WebSocket | null = null;
     
-    constructor(engine: GameEngine)
+    constructor()
     {
-        super(GameStateId.MainMenu, engine);
+        super(GameStateId.MainMenu);
     }
 
     public init(): void

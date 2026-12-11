@@ -17,6 +17,8 @@ export interface GameEngineConfig
 
 export class GameEngine
 {
+    private static readonly _instance = new GameEngine();
+    
     public readonly app = new Application();
     public readonly states = new StateManager();
     public readonly audio = new AudioManager();
@@ -24,6 +26,15 @@ export class GameEngine
     public layers!: GameLayers;
     public viewport!: ViewportManager;
 
+    public static get instance(): GameEngine
+    {
+        return this._instance;
+    }
+
+    private constructor()
+    {
+    }
+    
     public async init(config: GameEngineConfig): Promise<void>
     {
         this.viewport = new ViewportManager(

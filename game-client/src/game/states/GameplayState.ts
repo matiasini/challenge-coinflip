@@ -1,7 +1,6 @@
 import { Assets, Sprite, Text } from 'pixi.js';
 
 import { AbstractState } from '../../framework/AbstractState.ts';
-import type { GameEngine } from '../../framework/GameEngine.ts';
 import { GameLayer } from '../../framework/GameLayers.ts';
 
 import { GameStateId } from '../GameStateId.ts';
@@ -13,9 +12,9 @@ export class GameplayState extends AbstractState
 {
     private sprite!: Sprite;
 
-    constructor(engine: GameEngine)
+    constructor()
     {
-        super(GameStateId.Gameplay, engine);
+        super(GameStateId.Gameplay);
     }
 
     public init(): void

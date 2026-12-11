@@ -9,7 +9,7 @@ import { GameplayState } from './game/states/GameplayState.ts';
 
 async function main(): Promise<void>
 {
-    const engine = new GameEngine();
+    const engine = GameEngine.instance;
 
     await engine.init(
         {
@@ -22,9 +22,9 @@ async function main(): Promise<void>
 
     GameAssets.register();
 
-    engine.states.registerState(GameStateId.Loading, () => new LoadingState(engine));
-    engine.states.registerState(GameStateId.MainMenu, () => new MainMenuState(engine));
-    engine.states.registerState(GameStateId.Gameplay, () => new GameplayState(engine));
+    engine.states.registerState(GameStateId.Loading, () => new LoadingState());
+    engine.states.registerState(GameStateId.MainMenu, () => new MainMenuState());
+    engine.states.registerState(GameStateId.Gameplay, () => new GameplayState());
 
     engine.states.changeState(GameStateId.Loading);
 }

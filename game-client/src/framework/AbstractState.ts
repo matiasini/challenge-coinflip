@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 
-import type { GameEngine } from './GameEngine.ts';
+import { GameEngine } from './GameEngine.ts';
 import { GameLayer } from './GameLayers.ts';
 
 import { LayoutManager } from './layout/LayoutManager.ts';
@@ -10,19 +10,22 @@ import type { ViewportInfo } from './layout/ViewportManager.ts';
 export abstract class AbstractState
 {
     public readonly id: string;
-    protected readonly engine: GameEngine;
 
     private readonly layers = new Map<GameLayer, Container>();
     private readonly layoutManager: LayoutManager;
     
-    constructor(id: string, engine: GameEngine)
+    constructor(id: string)
     {
         this.id = id;
-        this.engine = engine;
 
-        this.layoutManager = new LayoutManager(engine.viewport.info);
+        this.layoutManager = new LayoutManager(this.engine.viewport.info);
     }
 
+    protected get engine(): GameEngine
+    {
+        return GameEngine.instance;
+    }
+    
     public abstract init(): void;
 
     public update(_deltaTime: number): void

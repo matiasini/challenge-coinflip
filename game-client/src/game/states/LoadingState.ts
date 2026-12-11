@@ -1,7 +1,6 @@
 import { Assets } from 'pixi.js';
 
 import { AbstractState } from '../../framework/AbstractState.ts';
-import type { GameEngine } from '../../framework/GameEngine.ts';
 import { GameLayer } from '../../framework/GameLayers.ts';
 import { Loader } from '../../framework/ui/Loader.ts';
 
@@ -13,9 +12,9 @@ export class LoadingState extends AbstractState
 {
     private loader!: Loader;
 
-    constructor(engine: GameEngine)
+    constructor()
     {
-        super(GameStateId.Loading, engine);
+        super(GameStateId.Loading);
     }
 
     public init(): void
