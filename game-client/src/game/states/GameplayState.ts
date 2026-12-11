@@ -1,16 +1,16 @@
-import { Assets, Sprite, Text } from 'pixi.js';
-
 import { AbstractState } from '../../framework/AbstractState.ts';
 import { GameLayer } from '../../framework/GameLayers.ts';
 
 import { GameStateId } from '../GameStateId.ts';
 import { GameplayLayout } from '../layouts/GameplayLayout.ts';
 
-import { ImageId } from '../GameAssets.ts';
+import { BalanceView } from '../views/BalanceView.ts';
+import { CoinView } from '../views/CoinView.ts';
 
 export class GameplayState extends AbstractState
 {
-    private sprite!: Sprite;
+    private balanceView!: BalanceView;
+    private coinView!: CoinView;
 
     constructor()
     {
@@ -19,35 +19,29 @@ export class GameplayState extends AbstractState
 
     public init(): void
     {
-        this.sprite = new Sprite(Assets.get(ImageId.Hero));
-
-        this.sprite.anchor.set(0.5);
-
-        this.addElement(this.sprite, GameLayer.Middle, GameplayLayout.hero);
-
-        const backButton = new Text(
-            {
-                text: 'BACK',
-                style:
-                    {
-                        fill: 0xffffff,
-                        fontSize: 30
-                    }
-            });
-
-        backButton.eventMode = 'static';
-        backButton.cursor = 'pointer';
-
-        backButton.on('pointertap', () =>
-        {
-            this.changeState(GameStateId.MainMenu);
-        });
-
-        this.addElement(backButton, GameLayer.UI, GameplayLayout.backButton);
+        this.createBalanceView();
+        this.createCoinView();
     }
 
-    public update(deltaTime: number): void
+    private createBalanceView(): void
     {
-        this.sprite.rotation += deltaTime;
+        this.balanceView = new BalanceView();
+
+        this.addElement(
+            this.balanceView,
+            GameLayer.UI,
+            GameplayLayout.balance
+        );
+    }
+
+    private createCoinView(): void
+    {
+        this.coinView = new CoinView();
+
+        this.addElement(
+            this.coinView,
+            GameLayer.Middle,
+            GameplayLayout.coin
+        );
     }
 }
