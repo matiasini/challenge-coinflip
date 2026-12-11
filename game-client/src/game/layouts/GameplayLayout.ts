@@ -87,5 +87,26 @@ export const GameplayLayout =
                             scaleMode: ScaleMode.Fit,
                             maxScale: 1.2
                     }
-        } satisfies LayoutConfig
+        } satisfies LayoutConfig,
+        flipButton:
+            {
+                portrait:
+                    {
+                        x: 0.5,
+                        y: 0.92,
+                        width: 0.88,
+                        height: 0.08,
+                        scaleMode: ScaleMode.Fit,
+                        maxScale: 1.2
+                    },
+                landscape:
+                    {
+                        x: 0.75,
+                        y: 0.80,
+                        width: 0.42,
+                        height: 0.15,
+                        scaleMode: ScaleMode.Fit,
+                        maxScale: 1.2
+                    }
+            } satisfies LayoutConfig
     };

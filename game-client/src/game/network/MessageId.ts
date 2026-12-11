@@ -4,5 +4,8 @@ export enum MessageId
     Welcome = 'welcome',
 
     GetQuote = 'get_quote',
-    Quote = 'quote'
+    Quote = 'quote',
+
+    PlaceRound = 'place_round',
+    Round = 'round'
 }

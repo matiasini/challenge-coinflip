@@ -12,6 +12,8 @@ import { IncomingHelloMessage } from './messages/incoming/IncomingHelloMessage.t
 import type { WelcomeMessageData } from './messages/incoming/IncomingHelloMessage.ts';
 import { IncomingGetQuoteMessage } from './messages/incoming/IncomingGetQuoteMessage.ts';
 import type { QuoteMessageData } from './messages/incoming/IncomingGetQuoteMessage.ts';
+import { IncomingPlaceRoundMessage } from './messages/incoming/IncomingPlaceRoundMessage.ts';
+import type { IncomingPlaceRoundMessageData } from './messages/incoming/IncomingPlaceRoundMessage.ts';
 
 export class DrafteaConnection implements INetworkConnection
 {
@@ -174,6 +176,11 @@ export class DrafteaConnection implements INetworkConnection
             {
                 this.onMessage?.(new IncomingGetQuoteMessage(json as QuoteMessageData));
 
+                break;
+            }
+            case MessageId.Round:
+            {
+                this.onMessage?.(new IncomingPlaceRoundMessage(json as IncomingPlaceRoundMessageData));
                 break;
             }
             default:
