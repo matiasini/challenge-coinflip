@@ -1,21 +1,29 @@
-import { Assets } from 'pixi.js';
+import { Assets, Sprite } from 'pixi.js';
 
+import type { ViewportInfo } from '../../framework/layout/ViewportManager.ts';
 import { AbstractState } from '../../framework/AbstractState.ts';
 import { GameLayer } from '../../framework/GameLayers.ts';
 import { Loader } from '../../framework/ui/Loader.ts';
 
-import { AssetBundle } from '../GameAssets.ts';
+import { AssetBundle, ImageId } from '../GameAssets.ts';
 import { GameStateId } from '../GameStateId.ts';
 import { LoadingLayout } from '../layouts/LoadingLayout.ts';
 import { GameTexts } from '../config/GameTexts.ts';
 
 export class LoadingState extends AbstractState
 {
+    private background?: Sprite;
+
     private loader!: Loader;
 
     constructor()
     {
         super(GameStateId.Loading);
+    }
+
+    protected override onResize(viewport: ViewportInfo): void
+    {
+        this.background?.setSize(viewport);
     }
 
     public init(): void
@@ -47,12 +55,18 @@ export class LoadingState extends AbstractState
 
     private async loadAssets(): Promise<void>
     {
-        await Assets.loadBundle(AssetBundle.Main, (progress) =>
+        const background = Assets.load(ImageId.Background).then(texture =>
+        {
+            this.background = this.addElement(new Sprite(texture), GameLayer.Background);
+            this.background.setSize(this.engine.viewport.info);
+        });
+
+        const main = Assets.loadBundle(AssetBundle.Main, (progress) =>
         {
             this.loader.setProgress(progress);
         });
 
-        // await new Promise(resolve => setTimeout(resolve, 20000));
+        await Promise.all([background, main]);
         
         this.onLoadComplete();
     }

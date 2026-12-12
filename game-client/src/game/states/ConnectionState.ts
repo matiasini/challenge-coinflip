@@ -1,5 +1,6 @@
-import { Text } from 'pixi.js';
+import { Sprite, Text } from 'pixi.js';
 
+import type { ViewportInfo } from '../../framework/layout/ViewportManager.ts';
 import { AbstractState } from '../../framework/AbstractState.ts';
 import { GameLayer } from '../../framework/GameLayers.ts';
 
@@ -8,6 +9,7 @@ import { ConnectedMessage } from '../../framework/network/messages/ConnectedMess
 import { DisconnectedMessage } from '../../framework/network/messages/DisconnectedMessage.ts';
 import { ConnectionErrorMessage } from '../../framework/network/messages/ConnectionErrorMessage.ts';
 
+import { ImageId } from '../GameAssets.ts';
 import { GameStateId } from '../GameStateId.ts';
 import { ConnectionLayout } from '../layouts/ConnectionLayout.ts';
 import { OutgoingHelloMessage } from '../network/messages/outgoing/OutgoingHelloMessage.ts';
@@ -17,6 +19,8 @@ import { GameTexts } from '../config/GameTexts.ts';
 
 export class ConnectionState extends AbstractState
 {
+    private background!: Sprite;
+
     private static readonly DEBUG_LOGS: boolean = true;
 
     private statusText!: Text;
@@ -32,8 +36,15 @@ export class ConnectionState extends AbstractState
         super(GameStateId.Connection);
     }
 
+    protected override onResize(viewport: ViewportInfo): void
+    {
+        this.background.setSize(viewport);
+    }
+
     public init(): void
     {
+        this.background = this.addElement(Sprite.from(ImageId.Background), GameLayer.Background);
+        this.background.setSize(this.engine.viewport.info);
         this.createStatusText();
         this.subscribeMessages();
 
