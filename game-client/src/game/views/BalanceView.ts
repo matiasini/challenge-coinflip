@@ -26,7 +26,7 @@ export class BalanceView extends Container
 
         const label = new Text(
             {
-                text: GameTexts.Balance,
+                text: GameTexts.getText(GameTexts.Balance),
                 style:
                     {
                         fontSize: 16,

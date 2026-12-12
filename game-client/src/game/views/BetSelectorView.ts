@@ -36,7 +36,7 @@ export class BetSelectorView extends Container
 
         this.createBackground();
 
-        this.createText(GameTexts.BetAmount, 18, 0x99a9c4, 0, -118);
+        this.createText(GameTexts.getText(GameTexts.BetAmount), 18, 0x99a9c4, 0, -118);
 
         this.betText = this.createText('', 38, 0xffffff, 0, -65);
 
@@ -52,11 +52,11 @@ export class BetSelectorView extends Container
 
         this.createQuickBetButtons();
 
-        this.createText(GameTexts.Multiplier, 16, 0x99a9c4, -95, 55);
-        this.createText(GameTexts.PotentialPayout, 16, 0x99a9c4, 95, 55);
+        this.createText(GameTexts.getText(GameTexts.Multiplier), 16, 0x99a9c4, -95, 55);
+        this.createText(GameTexts.getText(GameTexts.PotentialPayout), 16, 0x99a9c4, 95, 55);
 
-        this.multiplierText = this.createText(GameTexts.EmptyValue, 30, 0xe6b653, -95, 95);
-        this.payoutText = this.createText(GameTexts.EmptyValue, 30, 0xffffff, 95, 95);
+        this.multiplierText = this.createText(GameTexts.getText(GameTexts.EmptyValue), 30, 0xe6b653, -95, 95);
+        this.payoutText = this.createText(GameTexts.getText(GameTexts.EmptyValue), 30, 0xffffff, 95, 95);
 
         this.refresh();
     }
@@ -188,8 +188,8 @@ export class BetSelectorView extends Container
 
     public clearQuote(): void
     {
-        this.multiplierText.text = GameTexts.EmptyValue;
-        this.payoutText.text = GameTexts.EmptyValue;
+        this.multiplierText.text = GameTexts.getText(GameTexts.EmptyValue);
+        this.payoutText.text = GameTexts.getText(GameTexts.EmptyValue);
     }
 
     // Visual refresh

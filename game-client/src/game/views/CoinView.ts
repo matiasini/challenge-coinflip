@@ -10,8 +10,8 @@ export class CoinView extends Container
     {
         super();
 
-        this.heads = this.createFace('H', GameTexts.Heads);
-        this.tails = this.createFace('T', GameTexts.Tails);
+        this.heads = this.createFace('H', GameTexts.getText(GameTexts.Heads));
+        this.tails = this.createFace('T', GameTexts.getText(GameTexts.Tails));
 
         this.addChild(this.heads);
         this.addChild(this.tails);

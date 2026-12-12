@@ -23,7 +23,7 @@ export class SideSelectorView extends Container
             {
                 width: 184,
                 height: 70,
-                text: GameTexts.Heads,
+                text: GameTexts.getText(GameTexts.Heads),
                 selected: true,
                 onTap: () =>
                 {
@@ -35,7 +35,7 @@ export class SideSelectorView extends Container
             {
                 width: 184,
                 height: 70,
-                text: GameTexts.Tails,
+                text: GameTexts.getText(GameTexts.Tails),
                 onTap: () =>
                 {
                     this.setSide(CoinSide.Tails);

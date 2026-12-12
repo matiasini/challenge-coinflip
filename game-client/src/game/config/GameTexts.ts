@@ -1,44 +1,78 @@
-export const GameTexts =
+export class GameTexts
 {
     // Loading and connection
 
-    Loading: 'Loading assets',
-    LoadingFailed: 'Loading failed',
-    Connecting: 'Connecting',
-    InitializingSession: 'Initializing session',
-    ConnectionFailed: 'Connection failed',
-    Disconnected: 'Disconnected',
-    Reconnecting: 'Reconnecting',
+    public static readonly Loading = 'label.loading';
+    public static readonly LoadingFailed = 'label.loadingFailed';
+    public static readonly Connecting = 'label.connecting';
+    public static readonly InitializingSession = 'label.initializingSession';
+    public static readonly ConnectionFailed = 'label.connectionFailed';
+    public static readonly Disconnected = 'label.disconnected';
+    public static readonly Reconnecting = 'label.reconnecting';
 
     // Gameplay
 
-    GameTitle: 'COIN FLIP',
-    Balance: 'BALANCE',
-    ChooseSide: 'CHOOSE YOUR SIDE',
-    Heads: 'HEADS',
-    Tails: 'TAILS',
-    BetAmount: 'BET AMOUNT',
-    Multiplier: 'MULTIPLIER',
-    PotentialPayout: 'POTENTIAL PAYOUT',
-    Flip: 'FLIP COIN',
-    Turbo: 'TURBO MODE',
+    public static readonly GameTitle = 'label.gameTitle';
+    public static readonly Balance = 'label.balance';
+    public static readonly ChooseSide = 'label.chooseSide';
+    public static readonly Heads = 'label.heads';
+    public static readonly Tails = 'label.tails';
+    public static readonly BetAmount = 'label.betAmount';
+    public static readonly Multiplier = 'label.multiplier';
+    public static readonly PotentialPayout = 'label.potentialPayout';
+    public static readonly Flip = 'label.flip';
+    public static readonly Turbo = 'label.turbo';
 
     // Round results
 
-    Win: 'YOU WIN',
-    Lose: 'YOU LOSE',
-    Payout: 'PAYOUT',
+    public static readonly Win = 'label.win';
+    public static readonly Lose = 'label.lose';
+    public static readonly Payout = 'label.payout';
 
     // Errors and actions
 
-    Retry: 'RETRY',
-    InsufficientBalance: 'Insufficient balance',
-    RoundFailed: 'Unable to complete round',
-    QuoteExpired: 'Quote expired',
-    SessionReplaced: 'Session opened on another device',
+    public static readonly Retry = 'label.retry';
+    public static readonly InsufficientBalance = 'label.insufficientBalance';
+    public static readonly RoundFailed = 'label.roundFailed';
+    public static readonly QuoteExpired = 'label.quoteExpired';
+    public static readonly SessionReplaced = 'label.sessionReplaced';
 
     // Common
 
-    EmptyValue: '—'
+    public static readonly EmptyValue = 'label.emptyValue';
 
-} as const;
+    private static readonly texts = new Map<string, string>(
+    [
+        [GameTexts.Loading, 'Loading assets'],
+        [GameTexts.LoadingFailed, 'Loading failed'],
+        [GameTexts.Connecting, 'Connecting'],
+        [GameTexts.InitializingSession, 'Initializing session'],
+        [GameTexts.ConnectionFailed, 'Connection failed'],
+        [GameTexts.Disconnected, 'Disconnected'],
+        [GameTexts.Reconnecting, 'Reconnecting'],
+        [GameTexts.GameTitle, 'COIN FLIP'],
+        [GameTexts.Balance, 'BALANCE'],
+        [GameTexts.ChooseSide, 'CHOOSE YOUR SIDE'],
+        [GameTexts.Heads, 'HEADS'],
+        [GameTexts.Tails, 'TAILS'],
+        [GameTexts.BetAmount, 'BET AMOUNT'],
+        [GameTexts.Multiplier, 'MULTIPLIER'],
+        [GameTexts.PotentialPayout, 'POTENTIAL PAYOUT'],
+        [GameTexts.Flip, 'FLIP COIN'],
+        [GameTexts.Turbo, 'TURBO MODE'],
+        [GameTexts.Win, 'YOU WIN'],
+        [GameTexts.Lose, 'YOU LOSE'],
+        [GameTexts.Payout, 'PAYOUT'],
+        [GameTexts.Retry, 'RETRY'],
+        [GameTexts.InsufficientBalance, 'Insufficient balance'],
+        [GameTexts.RoundFailed, 'Unable to complete round'],
+        [GameTexts.QuoteExpired, 'Quote expired'],
+        [GameTexts.SessionReplaced, 'Session opened on another device'],
+        [GameTexts.EmptyValue, '—']
+    ]);
+
+    public static getText(key: string): string
+    {
+        return GameTexts.texts.get(key) ?? key;
+    }
+}

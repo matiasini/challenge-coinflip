@@ -21,7 +21,7 @@ export class ConnectionState extends AbstractState
 
     private statusText!: Text;
 
-    private statusMessage: string = GameTexts.Connecting;
+    private statusMessage: string = GameTexts.getText(GameTexts.Connecting);
     private animateStatus: boolean = true;
 
     private elapsedTime: number = 0;
@@ -44,7 +44,7 @@ export class ConnectionState extends AbstractState
     {
         this.statusText = new Text(
             {
-                text: GameTexts.Connecting,
+                text: GameTexts.getText(GameTexts.Connecting),
                 style:
                     {
                         fill: 0xffffff,
@@ -140,7 +140,7 @@ export class ConnectionState extends AbstractState
     {
         if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Connected');}
 
-        this.setStatus(GameTexts.InitializingSession);
+        this.setStatus(GameTexts.getText(GameTexts.InitializingSession));
 
         NetworkManager.instance.send(new OutgoingHelloMessage('1.0.0'));
     };
@@ -149,14 +149,14 @@ export class ConnectionState extends AbstractState
     {
         if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Disconnected:', message.code);}
 
-        this.setError(GameTexts.Disconnected);
+        this.setError(GameTexts.getText(GameTexts.Disconnected));
     };
 
     private readonly onConnectionError = (message: ConnectionErrorMessage): void =>
     {
         console.error('[ConnectionState] Connection error:', message.message);
 
-        this.setError(GameTexts.ConnectionFailed);
+        this.setError(GameTexts.getText(GameTexts.ConnectionFailed));
     };
 
     protected override onDestroy(): void

@@ -24,7 +24,7 @@ export class LoadingState extends AbstractState
 
         this.loadAssets().catch((error) =>
         {
-            this.loader.setText(GameTexts.LoadingFailed);
+            this.loader.setText(GameTexts.getText(GameTexts.LoadingFailed));
 
             console.error(error);
         });
@@ -38,7 +38,7 @@ export class LoadingState extends AbstractState
                 height: 24,
                 backgroundColor: 0x393949,
                 fillColor: 0x398ee2,
-                text: GameTexts.Loading,
+                text: GameTexts.getText(GameTexts.Loading),
                 showPercentage: true
             });
 

@@ -214,7 +214,7 @@ export class GameplayState extends AbstractState
             {
                 width: 400,
                 height: 80,
-                text: GameTexts.Flip,
+                text: GameTexts.getText(GameTexts.Flip),
                 onTap: this.onFlipPressed
             });
 
