@@ -8,6 +8,8 @@ import { GameStateId } from '../GameStateId.ts';
 import { EventBus } from '../../framework/events/EventBus.ts';
 import { BalanceChangedEvent } from '../events/BalanceChangedEvent.ts';
 import { PlayerData } from '../data/PlayerData.ts';
+import type { QuoteData } from '../data/QuoteData.ts';
+import { QuoteController } from '../gameplay/QuoteController.ts';
 import type { CoinSide } from '../gameplay/CoinSide.ts';
 import { alignLandscapeAreas, GameplayAreasLayout } from '../layouts/GameplayAreasLayout.ts';
 import { BalanceArea } from '../views/BalanceArea.ts';
@@ -19,6 +21,7 @@ export class GameplayState extends AbstractState
     private background!: Sprite;
     private balance!: BalanceArea;
     private coin!: CoinArea;
+    private quoteController!: QuoteController;
     private controls!: ControlsArea;
 
     constructor()
@@ -42,10 +45,12 @@ export class GameplayState extends AbstractState
         this.createLogo();
         this.createBalanceArea();
         this.createCoinArea();
+        this.quoteController = new QuoteController(this.onQuoteChanged);
         this.createControlsArea();
         this.onResize(this.engine.viewport.info);
 
         EventBus.subscribe(BalanceChangedEvent, this.onBalanceChanged);
+        this.quoteController.requestQuote(this.controls.bet);
     }
 
     private createBackground(): void
@@ -88,11 +93,17 @@ export class GameplayState extends AbstractState
 
     private readonly onBetChanged = (bet: number): void =>
     {
-        console.debug('[Gameplay] Bet changed:', bet);
+        this.quoteController.requestQuote(bet);
+    };
+
+    private readonly onQuoteChanged = (quote: QuoteData | null): void =>
+    {
+        this.controls.setQuote(quote);
     };
 
     protected override onDestroy(): void
     {
+        this.quoteController.destroy();
         EventBus.unsubscribe(BalanceChangedEvent, this.onBalanceChanged);
     }
 }

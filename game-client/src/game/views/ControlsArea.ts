@@ -2,6 +2,7 @@ import { Container, Rectangle, Text } from 'pixi.js';
 import type { Button } from '../../framework/ui/Button.ts';
 import { ImageId } from '../GameAssets.ts';
 import { GameTexts } from '../config/GameTexts.ts';
+import type { QuoteData } from '../data/QuoteData.ts';
 import { areaWidth } from '../layouts/GameplayAreasLayout.ts';
 import { button, image, label } from './AreaElements.ts';
 
@@ -12,6 +13,8 @@ export class ControlsArea extends Container
     private static readonly PRESETS = [10, 50, 100, 500];
 
     private readonly amount: Text;
+    private multiplierText!: Text;
+    private payoutText!: Text;
     private readonly minus: Button;
     private readonly plus: Button;
     private readonly chips = new Map<number, Button>();
@@ -65,13 +68,12 @@ export class ControlsArea extends Container
     private createSummary(top: number, height: number, width: number): void
     {
         this.addChild(image(ImageId.SectionContainer, areaWidth, height, 0, top + height / 2));
-        const columns = [GameTexts.Multiplier, GameTexts.PotentialPayout];
-        columns.forEach((key, index) =>
-        {
-            const x = (index - 0.5) * width / 2;
-            this.addChild(label(GameTexts.getText(key), x, top + 23, 13));
-            this.addChild(label(GameTexts.getText(GameTexts.EmptyValue), x, top + 47, 22, 0xffffff));
-        });
+        const offset = width / 4;
+        this.addChild(label(GameTexts.getText(GameTexts.Multiplier), -offset, top + 23, 13));
+        this.addChild(label(GameTexts.getText(GameTexts.PotentialPayout), offset, top + 23, 13));
+        this.multiplierText = this.addChild(label('', -offset, top + 47, 22, 0xffffff));
+        this.payoutText = this.addChild(label('', offset, top + 47, 22, 0xffffff));
+        this.setQuote(null);
 
         // Keep round actions disabled until quotes and playback are connected.
         const gold = image(ImageId.ButtonMainGold, width, 60, 0, 0);
@@ -79,6 +81,13 @@ export class ControlsArea extends Container
         flip.y = top + 91;
         flip.setEnabled(false);
         this.addChild(label(GameTexts.getText(GameTexts.Turbo), 0, top + height - 23, 13, 0x91a6be));
+    }
+
+    public setQuote(quote: QuoteData | null): void
+    {
+        const empty = GameTexts.getText(GameTexts.EmptyValue);
+        this.multiplierText.text = quote ? quote.multiplier.toFixed(2) + 'x' : empty;
+        this.payoutText.text = quote ? '$' + quote.potentialPayout.toFixed(2) : empty;
     }
 
     public get bet(): number
