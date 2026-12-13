@@ -1,5 +1,7 @@
 export enum MessageId
 {
+    BalanceChanged = 'balance_changed',
+    Error = 'error',
     Hello = 'hello',
     Welcome = 'welcome',
 

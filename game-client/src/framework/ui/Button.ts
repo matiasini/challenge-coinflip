@@ -173,7 +173,7 @@ export class Button extends Container
             });
     }
 
-    public setEnabled(enabled: boolean): void
+    public setEnabled(enabled: boolean, dimWhenDisabled = true): void
     {
         this.enabled = enabled;
         this.hovered = false;
@@ -181,7 +181,7 @@ export class Button extends Container
         this.eventMode = enabled ? 'static' : 'none';
         this.cursor = enabled ? 'pointer' : 'default';
 
-        this.content.alpha = enabled ? 1 : 0.5;
+        this.content.alpha = enabled || !dimWhenDisabled ? 1 : 0.5;
 
         gsap.killTweensOf(this.content.scale);
 

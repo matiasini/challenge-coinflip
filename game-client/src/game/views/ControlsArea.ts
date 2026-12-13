@@ -1,4 +1,6 @@
 import { Container, Rectangle, Text } from 'pixi.js';
+import { Spinner } from '../../framework/ui/Spinner.ts';
+import type { RoundData } from '../data/RoundData.ts';
 import type { Button } from '../../framework/ui/Button.ts';
 import { ImageId } from '../GameAssets.ts';
 import { GameTexts } from '../config/GameTexts.ts';
@@ -12,6 +14,10 @@ export class ControlsArea extends Container
     private static readonly STEP = 10;
     private static readonly PRESETS = [10, 50, 100, 500];
 
+    private flip!: Button;
+    private payoutLabel!: Text;
+    private readonly spinner = new Spinner();
+    private spinnerDelay: number | undefined;
     private readonly amount: Text;
     private multiplierText!: Text;
     private payoutText!: Text;
@@ -70,21 +76,75 @@ export class ControlsArea extends Container
         this.addChild(image(ImageId.SectionContainer, areaWidth, height, 0, top + height / 2));
         const offset = width / 4;
         this.addChild(label(GameTexts.getText(GameTexts.Multiplier), -offset, top + 23, 13));
-        this.addChild(label(GameTexts.getText(GameTexts.PotentialPayout), offset, top + 23, 13));
+        this.payoutLabel = this.addChild(label(GameTexts.getText(GameTexts.PotentialPayout), offset, top + 23, 13));
         this.multiplierText = this.addChild(label('', -offset, top + 47, 22, 0xffffff));
         this.payoutText = this.addChild(label('', offset, top + 47, 22, 0xffffff));
         this.setQuote(null);
 
-        // Keep round actions disabled until quotes and playback are connected.
         const gold = image(ImageId.ButtonMainGold, width, 60, 0, 0);
-        const flip = this.addChild(button(gold, GameTexts.getText(GameTexts.Flip), 22));
-        flip.y = top + 91;
-        flip.setEnabled(false);
+        this.flip = this.addChild(button(gold, GameTexts.getText(GameTexts.Flip), 22));
+        this.flip.y = top + 91;
+        this.flip.setEnabled(false);
+        this.flip.addChild(this.spinner);
         this.addChild(label(GameTexts.getText(GameTexts.Turbo), 0, top + height - 23, 13, 0x91a6be));
+    }
+
+    public setOnFlip(callback: () => void): void
+    {
+        this.flip.setOnTap(callback);
+    }
+
+    public setFlipEnabled(enabled: boolean): void
+    {
+        this.flip.setEnabled(enabled);
+    }
+
+    public setBetEnabled(enabled: boolean): void
+    {
+        this.minus.setEnabled(enabled && this.bet > 1);
+        this.plus.setEnabled(enabled && this.bet < this.maxBet);
+        for (const [amount, chip] of this.chips)
+        {
+            chip.setEnabled(enabled && amount <= this.maxBet);
+            chip.tint = amount === this.bet ? 0xffffff : 0xc3cfe0;
+        }
+    }
+
+    public setWaiting(waiting: boolean): void
+    {
+        window.clearTimeout(this.spinnerDelay);
+        this.flip.setEnabled(false, !waiting);
+        if (waiting)
+        {
+            this.spinnerDelay = window.setTimeout(() =>
+            {
+                this.flip.setText('');
+                this.spinner.start();
+            }, 200);
+        }
+        else
+        {
+            this.spinner.stop();
+            this.flip.setText(GameTexts.getText(GameTexts.Flip));
+        }
+    }
+
+    public showResult(round: RoundData): void
+    {
+        this.payoutLabel.text = GameTexts.getText(GameTexts.Payout);
+        this.multiplierText.text = round.multiplier.toFixed(2) + 'x';
+        this.payoutText.text = '$' + round.payout.toFixed(2);
+    }
+
+    public override destroy(options?: Parameters<Container['destroy']>[0]): void
+    {
+        window.clearTimeout(this.spinnerDelay);
+        super.destroy(options ?? { children: true });
     }
 
     public setQuote(quote: QuoteData | null): void
     {
+        this.payoutLabel.text = GameTexts.getText(GameTexts.PotentialPayout);
         const empty = GameTexts.getText(GameTexts.EmptyValue);
         this.multiplierText.text = quote ? quote.multiplier.toFixed(2) + 'x' : empty;
         this.payoutText.text = quote ? '$' + quote.potentialPayout.toFixed(2) : empty;
@@ -106,14 +166,7 @@ export class ControlsArea extends Container
         const previous = this.currentBet;
         this.currentBet = Math.min(this.maxBet, Math.max(1, value));
         this.amount.text = '$' + this.bet.toFixed(2);
-        this.minus.setEnabled(this.bet > 1);
-        this.plus.setEnabled(this.bet < this.maxBet);
-
-        for (const [amount, chip] of this.chips)
-        {
-            chip.setEnabled(amount <= this.maxBet);
-            chip.tint = amount === this.bet ? 0xffffff : 0xc3cfe0;
-        }
+        this.setBetEnabled(true);
 
         if (previous !== this.bet)
         {

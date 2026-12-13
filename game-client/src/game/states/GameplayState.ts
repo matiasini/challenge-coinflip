@@ -9,6 +9,9 @@ import { EventBus } from '../../framework/events/EventBus.ts';
 import { BalanceChangedEvent } from '../events/BalanceChangedEvent.ts';
 import { PlayerData } from '../data/PlayerData.ts';
 import type { QuoteData } from '../data/QuoteData.ts';
+import type { RoundData } from '../data/RoundData.ts';
+import { RoundController } from '../gameplay/RoundController.ts';
+import { RoundStatus } from '../gameplay/RoundStatus.ts';
 import { QuoteController } from '../gameplay/QuoteController.ts';
 import type { CoinSide } from '../gameplay/CoinSide.ts';
 import { alignLandscapeAreas, GameplayAreasLayout } from '../layouts/GameplayAreasLayout.ts';
@@ -21,6 +24,7 @@ export class GameplayState extends AbstractState
     private background!: Sprite;
     private balance!: BalanceArea;
     private coin!: CoinArea;
+    private roundController!: RoundController;
     private quoteController!: QuoteController;
     private controls!: ControlsArea;
 
@@ -46,6 +50,7 @@ export class GameplayState extends AbstractState
         this.createBalanceArea();
         this.createCoinArea();
         this.quoteController = new QuoteController(this.onQuoteChanged);
+        this.roundController = new RoundController(this.onRoundStatusChanged, this.onRoundReceived);
         this.createControlsArea();
         this.onResize(this.engine.viewport.info);
 
@@ -78,12 +83,16 @@ export class GameplayState extends AbstractState
     private createControlsArea(): void
     {
         this.controls = new ControlsArea(PlayerData.instance.balance, this.onBetChanged);
+        this.controls.setOnFlip(this.onFlipPressed);
         this.addElement(this.controls, GameLayer.UI, GameplayAreasLayout.controls);
     }
 
     private readonly onBalanceChanged = (event: BalanceChangedEvent): void =>
     {
-        this.controls.setMaxBet(event.balance);
+        if (this.roundController.isIdle)
+        {
+            this.controls.setMaxBet(event.balance);
+        }
     };
 
     private readonly onSideChanged = (side: CoinSide): void =>
@@ -98,11 +107,51 @@ export class GameplayState extends AbstractState
 
     private readonly onQuoteChanged = (quote: QuoteData | null): void =>
     {
-        this.controls.setQuote(quote);
+        if (this.roundController.isIdle)
+        {
+            this.controls.setQuote(quote);
+            this.controls.setFlipEnabled(this.roundController.canPlace(this.controls.bet, quote));
+        }
+    };
+
+    private readonly onFlipPressed = (): void =>
+    {
+        this.roundController.placeRound(this.controls.bet, this.coin.side, this.quoteController.quote);
+    };
+
+    private readonly onRoundStatusChanged = (status: RoundStatus): void =>
+    {
+        const idle = status === RoundStatus.Idle;
+        const waiting = status === RoundStatus.Requesting;
+        this.coin.setSelectionEnabled(idle);
+        this.controls.setBetEnabled(idle);
+        this.controls.setWaiting(waiting);
+        this.coin.setWaiting(waiting);
+
+        if (waiting)
+        {
+            this.quoteController.invalidate();
+        }
+        else if (idle)
+        {
+            this.coin.showIssue(false);
+            this.quoteController.requestQuote(this.controls.bet);
+        }
+        else if (status === RoundStatus.Recovering)
+        {
+            this.coin.showIssue(true);
+        }
+    };
+
+    private readonly onRoundReceived = (round: RoundData): void =>
+    {
+        this.coin.showResult(round.result, round.payout);
+        this.controls.showResult(round);
     };
 
     protected override onDestroy(): void
     {
+        this.roundController.destroy();
         this.quoteController.destroy();
         EventBus.unsubscribe(BalanceChangedEvent, this.onBalanceChanged);
     }

@@ -1,3 +1,5 @@
+import { IncomingBalanceChangedMessage } from './messages/incoming/IncomingBalanceChangedMessage.ts';
+import { IncomingErrorMessage } from './messages/incoming/IncomingErrorMessage.ts';
 import type { INetworkConnection } from '../../framework/network/INetworkConnection.ts';
 import type { NetworkMessage } from '../../framework/network/NetworkMessage.ts';
 
@@ -178,6 +180,14 @@ export class DrafteaConnection implements INetworkConnection
 
                 break;
             }
+            case MessageId.BalanceChanged:
+                this.onMessage?.(new IncomingBalanceChangedMessage(json));
+                break;
+
+            case MessageId.Error:
+                this.onMessage?.(new IncomingErrorMessage(json));
+                break;
+
             case MessageId.Round:
             {
                 this.onMessage?.(new IncomingPlaceRoundMessage(json as IncomingPlaceRoundMessageData));
