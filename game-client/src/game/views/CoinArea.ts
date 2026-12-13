@@ -1,4 +1,5 @@
 import { Assets, Container, Rectangle, type Sprite } from 'pixi.js';
+import { gsap } from 'gsap';
 import type { Button } from '../../framework/ui/Button.ts';
 import { ImageId } from '../GameAssets.ts';
 import { GameTexts } from '../config/GameTexts.ts';
@@ -8,6 +9,7 @@ import { button, image, label } from './AreaElements.ts';
 
 export class CoinArea extends Container
 {
+    private readonly coinHolder = new Container();
     private readonly coin: Sprite;
     private readonly heads: Button;
     private readonly tails: Button;
@@ -31,7 +33,9 @@ export class CoinArea extends Container
         const coinY = -height / 2 + gap + coinSize / 2;
 
         this.boundsArea = new Rectangle(-areaWidth / 2, -height / 2, areaWidth, height);
-        this.coin = this.addChild(image(ImageId.CoinHeads, coinSize, coinSize, 0, coinY));
+        this.addChild(this.coinHolder);
+        this.coinHolder.y = coinY;
+        this.coin = this.coinHolder.addChild(image(ImageId.CoinHeads, coinSize, coinSize, 0, 0));
         this.addChild(label(GameTexts.getText(GameTexts.ChooseSide), 0, labelY, 15));
 
         const gold = image(ImageId.ButtonMainGold, width, buttonHeight, 0, 0);
@@ -57,8 +61,27 @@ export class CoinArea extends Container
         this.selected = side;
         const headsSelected = side === CoinSide.Heads;
         this.coin.texture = Assets.get(headsSelected ? ImageId.CoinHeads : ImageId.CoinTails);
+        this.punchCoin();
         this.heads.setTexture(Assets.get(headsSelected ? ImageId.ButtonMainGold : ImageId.ButtonMainBlue));
         this.tails.setTexture(Assets.get(headsSelected ? ImageId.ButtonMainBlue : ImageId.ButtonMainGold));
         this.onChanged(side);
+    }
+
+    private punchCoin(): void
+    {
+        gsap.fromTo(this.coinHolder.scale, { x: 1.07, y: 1.07 },
+        {
+            x: 1,
+            y: 1,
+            duration: 0.28,
+            ease: 'back.out(1.8)',
+            overwrite: true
+        });
+    }
+
+    public override destroy(options?: Parameters<Container['destroy']>[0]): void
+    {
+        gsap.killTweensOf(this.coinHolder.scale);
+        super.destroy(options ?? { children: true });
     }
 }
