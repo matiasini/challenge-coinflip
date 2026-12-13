@@ -1,3 +1,4 @@
+import { gsap } from 'gsap';
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { Spinner } from '../../framework/ui/Spinner.ts';
 import type { RoundData } from '../data/RoundData.ts';
@@ -14,6 +15,12 @@ export class ControlsArea extends Container
     private static readonly STEP = 10;
     private static readonly PRESETS = [10, 50, 100, 500];
 
+    private static readonly TURBO_TAP_GUARD_MS = 300;
+
+    private readonly skipButton = new Container();
+    private readonly skipArrow = label('»', 27, -1, 21);
+    private skipAnimation?: gsap.core.Timeline;
+    private turboAvailableAt = 0;
     private turboEnabled = false;
     private readonly turboSwitch = new Container();
     private flip!: Button;
@@ -88,7 +95,9 @@ export class ControlsArea extends Container
         this.flip.y = top + 91;
         this.flip.setEnabled(false);
         this.flip.addChild(this.spinner);
-        this.createTurboSwitch(top + height - 23);
+        const actionY = top + height - 23;
+        this.createTurboSwitch(actionY);
+        this.createSkipButton(actionY);
     }
 
     private createTurboSwitch(y: number): void
@@ -107,6 +116,12 @@ export class ControlsArea extends Container
 
         toggle.on('pointertap', () =>
         {
+            // Ignore a second tap aimed at Skip after Turbo reappears.
+            if (performance.now() < this.turboAvailableAt)
+            {
+                return;
+            }
+
             this.turboEnabled = !this.turboEnabled;
             track.tint = this.turboEnabled ? 0xb57612 : 0x415675;
             knob.x = this.turboEnabled ? -48 : -66;
@@ -118,10 +133,44 @@ export class ControlsArea extends Container
         return this.turboEnabled;
     }
 
-    public setSkipping(enabled: boolean): void
+    private createSkipButton(y: number): void
     {
-        this.flip.setText(GameTexts.getText(enabled ? GameTexts.Skip : GameTexts.Flip));
-        this.flip.setEnabled(enabled);
+        this.addChild(this.skipButton);
+        this.skipButton.y = y;
+        this.skipButton.visible = false;
+        this.skipButton.eventMode = 'static';
+        this.skipButton.cursor = 'pointer';
+        this.skipButton.hitArea = new Rectangle(-85, -20, 170, 40);
+        this.skipButton.addChild(label(GameTexts.getText(GameTexts.Skip), -8, 0, 16));
+        this.skipButton.addChild(this.skipArrow);
+    }
+
+    public setOnSkip(callback: () => void): void
+    {
+        this.skipButton.on('pointertap', callback);
+    }
+
+    public showSkip(): void
+    {
+        // Skip shares the Turbo slot so a late tap can never place a bet.
+        this.turboSwitch.visible = false;
+        this.skipButton.visible = true;
+        this.skipAnimation = gsap.timeline();
+        this.skipAnimation.fromTo(this.skipButton, { alpha: 0 }, { alpha: 1, duration: 0.12 });
+        this.skipAnimation.fromTo(this.skipArrow, { x: 27 },
+            { x: 32, duration: 0.4, ease: 'sine.inOut', repeat: -1, yoyo: true });
+    }
+
+    public hideSkip(): void
+    {
+        if (this.skipButton.visible)
+        {
+            // Start the double-tap guard when Skip disappears, even if the server replies immediately.
+            this.turboAvailableAt = performance.now() + ControlsArea.TURBO_TAP_GUARD_MS;
+        }
+
+        this.skipAnimation?.kill();
+        this.skipButton.visible = false;
     }
 
     public setOnFlip(callback: () => void): void
@@ -136,6 +185,7 @@ export class ControlsArea extends Container
 
     public setBetEnabled(enabled: boolean): void
     {
+        this.turboSwitch.visible = enabled;
         this.turboSwitch.eventMode = enabled ? 'static' : 'none';
         this.minus.setEnabled(enabled && this.bet > 1);
         this.plus.setEnabled(enabled && this.bet < this.maxBet);
@@ -152,6 +202,7 @@ export class ControlsArea extends Container
         this.flip.setEnabled(false, !waiting);
         if (waiting)
         {
+            this.turboSwitch.visible = true;
             this.spinnerDelay = window.setTimeout(() =>
             {
                 this.flip.setText('');
@@ -175,6 +226,7 @@ export class ControlsArea extends Container
     public override destroy(options?: Parameters<Container['destroy']>[0]): void
     {
         window.clearTimeout(this.spinnerDelay);
+        this.skipAnimation?.kill();
         super.destroy(options ?? { children: true });
     }
 

@@ -17,7 +17,6 @@ export class AnimatedCoin extends Container
     private readonly pose = { angle: AnimatedCoin.REST_ANGLE, lift: 0, flash: 0 };
     private side = CoinSide.Heads;
     private motion?: gsap.core.Timeline;
-    private flight?: gsap.core.Timeline;
 
     constructor(diameter: number)
     {
@@ -106,49 +105,61 @@ export class AnimatedCoin extends Container
         });
     }
 
-    public playFlip(result: CoinSide, turbo: boolean, onLand: () => void, onComplete: () => void): void
+    public createFlipAnimation(result: CoinSide, won: boolean, turbo: boolean): gsap.core.Timeline
     {
         this.motion?.kill();
         gsap.killTweensOf(this.body.scale);
         this.body.scale.set(1);
 
-        // Three turns, plus a half turn only if the server chose the opposite face.
-        const turns = this.side === result ? 3 : 3.5;
+        // Turbo shortens the flight without speeding up the result or particles.
+        const fullTurns = turbo ? 1 : 3;
+        // A full turn preserves the visible face. Add half a turn to reach the opposite face.
+        const turns = this.side === result ? fullTurns : fullTurns + 0.5;
         const target = this.angleFor(this.side) + turns * 2 * Math.PI;
+        const flightDuration = turbo ? 0.56 : 1.3;
+        // Split the flight evenly so the tilt and zoom peak at the top of the arc.
+        const halfFlight = flightDuration / 2;
+
         const timeline = gsap.timeline({ onUpdate: this.renderPose });
-        this.flight = timeline;
-        timeline.timeScale(turbo ? 3 : 1);
-
-        // Anticipation, ballistic rise and fall, then a short landing bounce.
         timeline.to(this.pose, { lift: -3, flash: 1, duration: 0.12, ease: 'power1.in' });
-        timeline.to(this.pose, { lift: 28, flash: 0, duration: 0.65, ease: 'power1.out' });
-        timeline.to(this.pose, { lift: 0, flash: 1, duration: 0.65, ease: 'power1.in' });
-        timeline.to(this.pose, { lift: 4, duration: 0.1, repeat: 1, yoyo: true, ease: 'power1.out' });
-        timeline.to(this.pose, { angle: target, duration: 1.3, ease: 'sine.out' }, 0.12);
-        timeline.to(this.body, { rotation: -0.12, duration: 0.65, repeat: 1, yoyo: true, ease: 'sine.inOut' }, 0.12);
-        timeline.to(this.body.scale, { x: 1.08, y: 1.08, duration: 0.65, repeat: 1, yoyo: true, ease: 'sine.inOut' }, 0.12);
-        timeline.call(onLand, [], 1.42);
-        timeline.to(this.pose, { flash: 0, duration: 0.65 }, 1.42);
 
-        // Skip seeks to this same endpoint, including the landing callback.
+        // Start the rotation, tilt and zoom together at takeoff.
+        timeline.addLabel('takeoff');
+        timeline.to(this.pose, { lift: 28, flash: 0, duration: halfFlight, ease: 'power1.out' });
+        timeline.to(this.pose, { lift: 0, flash: 1, duration: halfFlight, ease: 'power1.in' });
+        timeline.to(this.pose, { angle: target, duration: flightDuration, ease: 'sine.out' }, 'takeoff');
+        timeline.to(this.body, { rotation: -0.12, duration: halfFlight, repeat: 1, yoyo: true, ease: 'sine.inOut' }, 'takeoff');
+        timeline.to(this.body.scale, { x: 1.08, y: 1.08, duration: halfFlight, repeat: 1, yoyo: true, ease: 'sine.inOut' }, 'takeoff');
+
+        // CoinArea reveals the payout on contact and starts the celebration after the bounce.
+        timeline.addLabel('landing');
+        timeline.to(this.pose, { lift: 4, duration: 0.1, repeat: 1, yoyo: true, ease: 'power1.out' });
+        timeline.addLabel('result');
+
+        // Make room for the prize above the buttons, or dim the halo on a loss.
+        if (won)
+        {
+            timeline.to(this.pose, { lift: 22, flash: 0.7, duration: 0.2 }, 'result');
+            timeline.to(this.pose, { lift: 0, flash: 0, duration: 0.18 }, 'result+=0.72');
+        }
+        else
+        {
+            timeline.to(this.pose, { flash: -1.5, duration: 0.2 }, 'result');
+            timeline.to(this.pose, { flash: 0, duration: 0.15 }, 'result+=0.4');
+        }
+
         timeline.eventCallback('onComplete', () =>
         {
-            this.flight = undefined;
+            // The next flip starts from the face on screen, even if the player picked the other side.
             this.side = result;
             this.rest();
-            onComplete();
         });
-    }
-
-    public skip(): void
-    {
-        this.flight?.progress(1);
+        return timeline;
     }
 
     public override destroy(options?: Parameters<Container['destroy']>[0]): void
     {
         this.motion?.kill();
-        this.flight?.kill();
         gsap.killTweensOf(this.body.scale);
         super.destroy(options ?? { children: true });
     }

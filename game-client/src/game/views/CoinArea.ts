@@ -1,3 +1,5 @@
+import { gsap } from 'gsap';
+import { RoundResultView } from './RoundResultView.ts';
 import { Assets, Container, Rectangle, type Text } from 'pixi.js';
 import { AnimatedCoin } from './AnimatedCoin.ts';
 import type { Button } from '../../framework/ui/Button.ts';
@@ -10,6 +12,8 @@ import { button, image, label } from './AreaElements.ts';
 export class CoinArea extends Container
 {
     private readonly coin: AnimatedCoin;
+    private readonly resultView: RoundResultView;
+    private presentation?: gsap.core.Timeline;
     private readonly caption: Text;
     private readonly heads: Button;
     private readonly tails: Button;
@@ -35,6 +39,7 @@ export class CoinArea extends Container
         this.boundsArea = new Rectangle(-areaWidth / 2, -height / 2, areaWidth, height);
         this.coin = this.addChild(new AnimatedCoin(coinSize));
         this.coin.y = coinY;
+        this.resultView = this.addChild(new RoundResultView(labelY));
         this.caption = this.addChild(label(GameTexts.getText(GameTexts.ChooseSide), 0, labelY, 15));
 
         const gold = image(ImageId.ButtonMainGold, width, buttonHeight, 0, 0);
@@ -74,20 +79,36 @@ export class CoinArea extends Container
         this.caption.text = GameTexts.getText(pending ? GameTexts.RoundPending : GameTexts.RoundFailed);
     }
 
-    public playFlip(result: CoinSide, turbo: boolean, onLand: () => void, onComplete: () => void): void
+    public playFlip(result: CoinSide, payout: number, turbo: boolean, onLand: () => void, onComplete: () => void): void
     {
         this.caption.text = '';
-        this.coin.playFlip(result, turbo, onLand, onComplete);
+
+        // A single timeline keeps the flight, prize and acknowledgement in sync.
+        const timeline = gsap.timeline();
+        this.presentation = timeline;
+        const flight = this.coin.createFlipAnimation(result, payout > 0, turbo);
+        timeline.add(flight, 0);
+        // Use the flight labels so Turbo moves both cues earlier without shortening the celebration.
+        timeline.call(onLand, [], flight.labels.landing);
+        timeline.add(this.resultView.createAnimation(payout), flight.labels.result);
+        timeline.eventCallback('onComplete', () =>
+        {
+            // Clear the reference before notifying gameplay so repeated taps cannot finish the same round twice.
+            this.presentation = undefined;
+            onComplete();
+        });
     }
 
     public skip(): void
     {
-        this.coin.skip();
+        // Seeking to the end runs any remaining callbacks, including the landing and round completion.
+        this.presentation?.progress(1);
     }
 
-    public showResult(payout: number): void
+    public override destroy(options?: Parameters<Container['destroy']>[0]): void
     {
-        this.caption.text = GameTexts.getText(payout > 0 ? GameTexts.Win : GameTexts.Lose);
+        this.presentation?.kill();
+        super.destroy(options ?? { children: true });
     }
 
     private select(side: CoinSide): void

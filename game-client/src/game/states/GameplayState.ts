@@ -84,6 +84,7 @@ export class GameplayState extends AbstractState
     {
         this.controls = new ControlsArea(PlayerData.instance.balance, this.onBetChanged);
         this.controls.setOnFlip(this.onFlipPressed);
+        this.controls.setOnSkip(this.onSkipPressed);
         this.addElement(this.controls, GameLayer.UI, GameplayAreasLayout.controls);
     }
 
@@ -120,13 +121,12 @@ export class GameplayState extends AbstractState
 
     private readonly onFlipPressed = (): void =>
     {
-        if (!this.roundController.isIdle)
-        {
-            this.coin.skip();
-            return;
-        }
-
         this.roundController.placeRound(this.controls.bet, this.coin.side, this.quoteController.quote);
+    };
+
+    private readonly onSkipPressed = (): void =>
+    {
+        this.coin.skip();
     };
 
     // Each round status owns its UI changes.
@@ -187,12 +187,12 @@ export class GameplayState extends AbstractState
     {
         // Leave the coin in its current pose so the launch continues from levitation.
         this.controls.setWaiting(false);
-        this.controls.setSkipping(true);
+        this.controls.showSkip();
     }
 
     private onRoundAcknowledging(): void
     {
-        this.controls.setSkipping(false);
+        this.controls.hideSkip();
     }
 
     private onRoundRecovering(): void
@@ -202,6 +202,7 @@ export class GameplayState extends AbstractState
         this.controls.setBetEnabled(false);
         this.controls.setWaiting(false);
         this.coin.setWaiting(false);
+        this.controls.hideSkip();
         this.coin.showIssue(true);
     }
 
@@ -214,15 +215,15 @@ export class GameplayState extends AbstractState
 
     private readonly onRoundReceived = (round: RoundData): void =>
     {
-        this.coin.playFlip(round.result, this.controls.turbo, () =>
+        this.coin.playFlip(round.result, round.payout, this.controls.turbo, () =>
         {
-            this.coin.showResult(round.payout);
             this.controls.showResult(round);
         }, this.onRoundPresentationCompleted);
     };
 
     private readonly onRoundPresentationCompleted = (): void =>
     {
+        // Normal playback, Turbo and Skip all acknowledge the round here.
         this.roundController.acknowledgeRound();
     };
 
