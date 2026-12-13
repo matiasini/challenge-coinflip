@@ -1,4 +1,4 @@
-import { Assets, Container, Rectangle } from 'pixi.js';
+import { Assets, Container, Rectangle, type Sprite } from 'pixi.js';
 import type { Button } from '../../framework/ui/Button.ts';
 import { ImageId } from '../GameAssets.ts';
 import { GameTexts } from '../config/GameTexts.ts';
@@ -8,6 +8,7 @@ import { button, image, label } from './AreaElements.ts';
 
 export class CoinArea extends Container
 {
+    private readonly coin: Sprite;
     private readonly heads: Button;
     private readonly tails: Button;
     private readonly onChanged: (side: CoinSide) => void;
@@ -25,9 +26,13 @@ export class CoinArea extends Container
         const rowY = (height - buttonHeight) / 2;
         const offset = (width + gap) / 2;
 
-        // Reserve the upper part of the area for the coin and result.
+        const labelY = rowY - buttonHeight / 2 - 20;
+        const coinSize = labelY + height / 2 - 3 * gap;
+        const coinY = -height / 2 + gap + coinSize / 2;
+
         this.boundsArea = new Rectangle(-areaWidth / 2, -height / 2, areaWidth, height);
-        this.addChild(label(GameTexts.getText(GameTexts.ChooseSide), 0, rowY - buttonHeight / 2 - 20, 15));
+        this.coin = this.addChild(image(ImageId.CoinHeads, coinSize, coinSize, 0, coinY));
+        this.addChild(label(GameTexts.getText(GameTexts.ChooseSide), 0, labelY, 15));
 
         const gold = image(ImageId.ButtonMainGold, width, buttonHeight, 0, 0);
         const blue = image(ImageId.ButtonMainBlue, width, buttonHeight, 0, 0);
@@ -51,6 +56,7 @@ export class CoinArea extends Container
 
         this.selected = side;
         const headsSelected = side === CoinSide.Heads;
+        this.coin.texture = Assets.get(headsSelected ? ImageId.CoinHeads : ImageId.CoinTails);
         this.heads.setTexture(Assets.get(headsSelected ? ImageId.ButtonMainGold : ImageId.ButtonMainBlue));
         this.tails.setTexture(Assets.get(headsSelected ? ImageId.ButtonMainBlue : ImageId.ButtonMainGold));
         this.onChanged(side);
