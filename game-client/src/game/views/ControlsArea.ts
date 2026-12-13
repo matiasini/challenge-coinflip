@@ -1,4 +1,4 @@
-import { Container, Rectangle, Text } from 'pixi.js';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { Spinner } from '../../framework/ui/Spinner.ts';
 import type { RoundData } from '../data/RoundData.ts';
 import type { Button } from '../../framework/ui/Button.ts';
@@ -14,6 +14,8 @@ export class ControlsArea extends Container
     private static readonly STEP = 10;
     private static readonly PRESETS = [10, 50, 100, 500];
 
+    private turboEnabled = false;
+    private readonly turboSwitch = new Container();
     private flip!: Button;
     private payoutLabel!: Text;
     private readonly spinner = new Spinner();
@@ -86,7 +88,40 @@ export class ControlsArea extends Container
         this.flip.y = top + 91;
         this.flip.setEnabled(false);
         this.flip.addChild(this.spinner);
-        this.addChild(label(GameTexts.getText(GameTexts.Turbo), 0, top + height - 23, 13, 0x91a6be));
+        this.createTurboSwitch(top + height - 23);
+    }
+
+    private createTurboSwitch(y: number): void
+    {
+        const toggle = this.addChild(this.turboSwitch);
+        toggle.y = y;
+        toggle.hitArea = new Rectangle(-85, -20, 170, 40);
+        toggle.eventMode = 'static';
+        toggle.cursor = 'pointer';
+
+        const track = toggle.addChild(new Graphics().roundRect(-75, -9, 36, 18, 9).fill(0xffffff));
+        track.tint = 0x415675;
+        const knob = toggle.addChild(new Graphics().circle(0, 0, 7).fill(0xffda88));
+        knob.x = -66;
+        toggle.addChild(label(GameTexts.getText(GameTexts.Turbo), 22, 0, 13, 0xffda88));
+
+        toggle.on('pointertap', () =>
+        {
+            this.turboEnabled = !this.turboEnabled;
+            track.tint = this.turboEnabled ? 0xb57612 : 0x415675;
+            knob.x = this.turboEnabled ? -48 : -66;
+        });
+    }
+
+    public get turbo(): boolean
+    {
+        return this.turboEnabled;
+    }
+
+    public setSkipping(enabled: boolean): void
+    {
+        this.flip.setText(GameTexts.getText(enabled ? GameTexts.Skip : GameTexts.Flip));
+        this.flip.setEnabled(enabled);
     }
 
     public setOnFlip(callback: () => void): void
@@ -101,6 +136,7 @@ export class ControlsArea extends Container
 
     public setBetEnabled(enabled: boolean): void
     {
+        this.turboSwitch.eventMode = enabled ? 'static' : 'none';
         this.minus.setEnabled(enabled && this.bet > 1);
         this.plus.setEnabled(enabled && this.bet < this.maxBet);
         for (const [amount, chip] of this.chips)

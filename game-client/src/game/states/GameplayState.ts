@@ -26,7 +26,6 @@ export class GameplayState extends AbstractState
     private coin!: CoinArea;
     private roundController!: RoundController;
     private quoteController!: QuoteController;
-    private presentationTimer: number | undefined;
     private controls!: ControlsArea;
 
     constructor()
@@ -117,11 +116,25 @@ export class GameplayState extends AbstractState
 
     private readonly onFlipPressed = (): void =>
     {
+        if (!this.roundController.isIdle)
+        {
+            this.coin.skip();
+            return;
+        }
+
         this.roundController.placeRound(this.controls.bet, this.coin.side, this.quoteController.quote);
     };
 
     private readonly onRoundStatusChanged = (status: RoundStatus, rejected: boolean): void =>
     {
+        // Start the flight from the current levitation pose.
+        if (status === RoundStatus.Playing)
+        {
+            this.controls.setWaiting(false);
+            this.controls.setSkipping(true);
+            return;
+        }
+
         if (status === RoundStatus.Acknowledging)
         {
             return;
@@ -161,21 +174,21 @@ export class GameplayState extends AbstractState
 
     private readonly onRoundReceived = (round: RoundData): void =>
     {
-        this.coin.showResult(round.result, round.payout);
-        this.controls.showResult(round);
-
-        // Keep the result visible until the flip animation supplies its completion callback.
-        this.presentationTimer = window.setTimeout(this.onPresentationCompleted, 1000);
+        this.coin.playFlip(round.result, this.controls.turbo, () =>
+        {
+            this.coin.showResult(round.payout);
+            this.controls.showResult(round);
+        }, this.onPresentationCompleted);
     };
 
     private readonly onPresentationCompleted = (): void =>
     {
+        this.controls.setSkipping(false);
         this.roundController.acknowledgeRound();
     };
 
     protected override onDestroy(): void
     {
-        window.clearTimeout(this.presentationTimer);
         this.roundController.destroy();
         this.quoteController.destroy();
         EventBus.unsubscribe(BalanceChangedEvent, this.onBalanceChanged);

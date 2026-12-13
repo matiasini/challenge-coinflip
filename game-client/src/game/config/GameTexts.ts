@@ -21,6 +21,7 @@ export class GameTexts
     public static readonly Multiplier = 'label.multiplier';
     public static readonly PotentialPayout = 'label.potentialPayout';
     public static readonly Flip = 'label.flip';
+    public static readonly Skip = 'label.skip';
     public static readonly Turbo = 'label.turbo';
 
     // Round results
@@ -60,6 +61,7 @@ export class GameTexts
         [GameTexts.Multiplier, 'MULTIPLIER'],
         [GameTexts.PotentialPayout, 'POTENTIAL PAYOUT'],
         [GameTexts.Flip, 'FLIP COIN'],
+        [GameTexts.Skip, 'SKIP'],
         [GameTexts.Turbo, 'TURBO MODE'],
         [GameTexts.Win, 'YOU WIN'],
         [GameTexts.Lose, 'YOU LOSE'],

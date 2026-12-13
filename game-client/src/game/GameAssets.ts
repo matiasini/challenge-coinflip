@@ -12,6 +12,7 @@ import buttonMainGoldUrl from '../assets/buttons/btnMainGold.png';
 import buttonMainBlueUrl from '../assets/buttons/btnMainBlue.png';
 import coinHeadsUrl from '../assets/coin/HCoin.png';
 import coinTailsUrl from '../assets/coin/TCoin.png';
+import coinHaloUrl from '../assets/coin/coinHalo.png';
 import coinEdgeUrl from '../assets/coin/edgeCoin.png';
 import heroUrl from '../assets/hero.png';
 import clickUrl from '../assets/audio/SFX_Match_Magical_1.wav';
@@ -29,6 +30,7 @@ export enum ImageId
     ButtonMainBlue = 'image_button_main_blue',
     CoinHeads = 'image_coin_heads',
     CoinTails = 'image_coin_tails',
+    CoinHalo = 'image_coin_halo',
     CoinEdge = 'image_coin_edge',
     Hero = 'image_hero'
 }
@@ -61,6 +63,7 @@ export class GameAssets
                 [ImageId.ButtonMainBlue]: buttonMainBlueUrl,
                 [ImageId.CoinHeads]: coinHeadsUrl,
                 [ImageId.CoinTails]: coinTailsUrl,
+                [ImageId.CoinHalo]: coinHaloUrl,
                 [ImageId.CoinEdge]: coinEdgeUrl,
                 [ImageId.Hero]: heroUrl,
                 [AudioId.Click]: clickUrl
