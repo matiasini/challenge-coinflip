@@ -14,7 +14,6 @@ import coinHeadsUrl from '../assets/coin/HCoin.png';
 import coinTailsUrl from '../assets/coin/TCoin.png';
 import coinHaloUrl from '../assets/coin/coinHalo.png';
 import coinEdgeUrl from '../assets/coin/edgeCoin.png';
-import heroUrl from '../assets/hero.png';
 import flipUrl from '../assets/audio/sfx_flip.mp3';
 import landUrl from '../assets/audio/sfx_land.mp3';
 import winUrl from '../assets/audio/sfx_win.mp3';
@@ -34,8 +33,7 @@ export enum ImageId
     CoinHeads = 'image_coin_heads',
     CoinTails = 'image_coin_tails',
     CoinHalo = 'image_coin_halo',
-    CoinEdge = 'image_coin_edge',
-    Hero = 'image_hero'
+    CoinEdge = 'image_coin_edge'
 }
 
 export enum AudioId
@@ -71,7 +69,6 @@ export class GameAssets
                 [ImageId.CoinTails]: coinTailsUrl,
                 [ImageId.CoinHalo]: coinHaloUrl,
                 [ImageId.CoinEdge]: coinEdgeUrl,
-                [ImageId.Hero]: heroUrl,
                 [AudioId.Click]: clickUrl,
                 [AudioId.Flip]: flipUrl,
                 [AudioId.Land]: landUrl,
