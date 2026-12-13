@@ -3,7 +3,8 @@ import { RoundResultView } from './RoundResultView.ts';
 import { Assets, Container, Rectangle, type Text } from 'pixi.js';
 import { AnimatedCoin } from './AnimatedCoin.ts';
 import type { Button } from '../../framework/ui/Button.ts';
-import { ImageId } from '../GameAssets.ts';
+import { GameEngine } from '../../framework/GameEngine.ts';
+import { AudioId, ImageId } from '../GameAssets.ts';
 import { GameTexts } from '../config/GameTexts.ts';
 import { CoinSide } from '../gameplay/CoinSide.ts';
 import { areaWidth } from '../layouts/GameplayAreasLayout.ts';
@@ -13,6 +14,7 @@ export class CoinArea extends Container
 {
     private readonly coin: AnimatedCoin;
     private readonly resultView: RoundResultView;
+    private skipping = false;
     private presentation?: gsap.core.Timeline;
     private readonly caption: Text;
     private readonly heads: Button;
@@ -85,11 +87,19 @@ export class CoinArea extends Container
 
         // A single timeline keeps the flight, prize and acknowledgement in sync.
         const timeline = gsap.timeline();
+        this.skipping = false;
         this.presentation = timeline;
         const flight = this.coin.createFlipAnimation(result, payout > 0, turbo);
         timeline.add(flight, 0);
         // Use the flight labels so Turbo moves both cues earlier without shortening the celebration.
+        timeline.call(() => this.playCue(AudioId.Flip), [], flight.labels.takeoff);
         timeline.call(onLand, [], flight.labels.landing);
+        timeline.call(() => this.playCue(AudioId.Land), [], flight.labels.landing);
+        if (payout > 0)
+        {
+            timeline.call(() => this.playCue(AudioId.Win), [], flight.labels.result);
+        }
+
         timeline.add(this.resultView.createAnimation(payout), flight.labels.result);
         timeline.eventCallback('onComplete', () =>
         {
@@ -99,9 +109,18 @@ export class CoinArea extends Container
         });
     }
 
+    private playCue(id: AudioId): void
+    {
+        if (!this.skipping)
+        {
+            GameEngine.instance.audio.play(id);
+        }
+    }
+
     public skip(): void
     {
         // Seeking to the end runs any remaining callbacks, including the landing and round completion.
+        this.skipping = true;
         this.presentation?.progress(1);
     }
 

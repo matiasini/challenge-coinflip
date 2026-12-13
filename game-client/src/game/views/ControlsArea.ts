@@ -3,7 +3,8 @@ import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { Spinner } from '../../framework/ui/Spinner.ts';
 import type { RoundData } from '../data/RoundData.ts';
 import type { Button } from '../../framework/ui/Button.ts';
-import { ImageId } from '../GameAssets.ts';
+import { GameEngine } from '../../framework/GameEngine.ts';
+import { AudioId, ImageId } from '../GameAssets.ts';
 import { GameTexts } from '../config/GameTexts.ts';
 import type { QuoteData } from '../data/QuoteData.ts';
 import { areaWidth } from '../layouts/GameplayAreasLayout.ts';
@@ -122,6 +123,7 @@ export class ControlsArea extends Container
                 return;
             }
 
+            GameEngine.instance.audio.play(AudioId.Click);
             this.turboEnabled = !this.turboEnabled;
             track.tint = this.turboEnabled ? 0xb57612 : 0x415675;
             knob.x = this.turboEnabled ? -48 : -66;
@@ -147,7 +149,11 @@ export class ControlsArea extends Container
 
     public setOnSkip(callback: () => void): void
     {
-        this.skipButton.on('pointertap', callback);
+        this.skipButton.on('pointertap', () =>
+        {
+            GameEngine.instance.audio.play(AudioId.Click);
+            callback();
+        });
     }
 
     public showSkip(): void

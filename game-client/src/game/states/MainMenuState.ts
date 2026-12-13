@@ -58,11 +58,10 @@ export class MainMenuState extends AbstractState
             {
                 texture: Assets.get(ImageId.Hero),
                 text: 'PLAY',
+                tapSound: AudioId.Click,
 
                 onTap: () =>
                 {
-                    this.engine.audio.play(AudioId.Click);
-                    
                     //this.changeState(GameStateId.Gameplay);
 
                     NetworkManager.instance.connect();

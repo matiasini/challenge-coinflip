@@ -1,6 +1,6 @@
 import { Sprite, Text } from 'pixi.js';
 import { Button } from '../../framework/ui/Button.ts';
-import type { ImageId } from '../GameAssets.ts';
+import { AudioId, type ImageId } from '../GameAssets.ts';
 
 export function image(id: ImageId, width: number, height: number, x: number, y: number): Sprite
 {
@@ -28,6 +28,7 @@ export function button(background: Sprite, text: string, fontSize: number, onTap
         background,
         text,
         textStyle: { fontFamily: 'Arial', fontSize, stroke: { color: 0x182541, width: 3 } },
+        tapSound: AudioId.Click,
         onTap
     });
 }

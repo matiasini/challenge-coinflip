@@ -1,5 +1,6 @@
 import { Container, Sprite, Texture, Text, Rectangle } from 'pixi.js';
 import type { TextStyleOptions } from 'pixi.js';
+import { GameEngine } from '../GameEngine.ts';
 import { gsap } from 'gsap';
 
 export interface ButtonConfig
@@ -8,6 +9,7 @@ export interface ButtonConfig
     background?: Container;
     text?: string;
     textStyle?: TextStyleOptions;
+    tapSound?: string;
     onTap?: () => void;
     hoverScale?: number;
     pressedScale?: number;
@@ -22,6 +24,7 @@ export class Button extends Container
     private readonly hoverScale: number;
     private readonly pressedScale: number;
 
+    private readonly tapSound?: string;
     private onTapCallback?: () => void;
 
     private enabled: boolean = true;
@@ -33,6 +36,7 @@ export class Button extends Container
 
         this.hoverScale = config.hoverScale ?? 1.05;
         this.pressedScale = config.pressedScale ?? 0.93;
+        this.tapSound = config.tapSound;
         this.onTapCallback = config.onTap;
 
         this.addChild(this.content);
@@ -156,6 +160,11 @@ export class Button extends Container
         if (!this.enabled)
         {
             return;
+        }
+
+        if (this.tapSound)
+        {
+            GameEngine.instance.audio.play(this.tapSound);
         }
 
         this.onTapCallback?.();
