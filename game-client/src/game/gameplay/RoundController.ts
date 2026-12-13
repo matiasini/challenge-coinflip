@@ -14,23 +14,28 @@ import { RoundStatus } from './RoundStatus.ts';
 
 export class RoundController
 {
-    private readonly onStatusChanged: (status: RoundStatus, rejected: boolean) => void;
+    private static readonly REQUEST_TIMEOUT_MS = 10000;
+
+    private readonly onRoundRejected: () => void;
+    private readonly onRoundStatusChanged: (status: RoundStatus) => void;
     private readonly onRoundReceived: (round: RoundData) => void;
-    private pending: { reqId: string; bet: number; pick: CoinSide } | null = null;
+    private pendingRoundRequest: { reqId: string; bet: number; pick: CoinSide } | null = null;
     private pendingAckRequestId: string | null = null;
     private currentRound: RoundData | null = null;
     private status = RoundStatus.Idle;
-    private timeout: number | undefined;
+    private requestTimeout: number | undefined;
 
-    constructor(onStatusChanged: (status: RoundStatus, rejected: boolean) => void, onRoundReceived: (round: RoundData) => void)
+    constructor(onRoundStatusChanged: (status: RoundStatus) => void, onRoundReceived: (round: RoundData) => void, onRoundRejected: () => void)
     {
-        this.onStatusChanged = onStatusChanged;
+        this.onRoundStatusChanged = onRoundStatusChanged;
         this.onRoundReceived = onRoundReceived;
-        NetworkManager.instance.subscribe(IncomingPlaceRoundMessage, this.onResponse);
-        NetworkManager.instance.subscribe(IncomingAckRoundMessage, this.onAckReceived);
+        this.onRoundRejected = onRoundRejected;
+
+        NetworkManager.instance.subscribe(IncomingPlaceRoundMessage, this.onPlaceRoundReceived);
+        NetworkManager.instance.subscribe(IncomingAckRoundMessage, this.onAckRoundReceived);
         NetworkManager.instance.subscribe(IncomingBalanceChangedMessage, this.onBalanceChanged);
-        NetworkManager.instance.subscribe(IncomingErrorMessage, this.onError);
-        NetworkManager.instance.subscribe(DisconnectedMessage, this.onInterrupted);
+        NetworkManager.instance.subscribe(IncomingErrorMessage, this.onServerError);
+        NetworkManager.instance.subscribe(DisconnectedMessage, this.onRoundInterrupted);
     }
 
     public get isIdle(): boolean
@@ -38,55 +43,104 @@ export class RoundController
         return this.status === RoundStatus.Idle;
     }
 
-    public canPlace(bet: number, quote: QuoteData | null): boolean
+    // Round placement
+
+    public canPlaceRound(bet: number, quote: QuoteData | null): boolean
     {
-        return this.isIdle && NetworkManager.instance.isConnected()
-            && quote !== null && !quote.isExpired && quote.bet === bet
-            && bet > 0 && bet <= PlayerData.instance.balance;
+        if (!this.isIdle)
+        {
+            return false;
+        }
+
+        if (!NetworkManager.instance.isConnected())
+        {
+            return false;
+        }
+
+        if (!quote || quote.isExpired)
+        {
+            return false;
+        }
+
+        if (quote.bet !== bet)
+        {
+            return false;
+        }
+
+        return bet > 0 && bet <= PlayerData.instance.balance;
     }
 
     public placeRound(bet: number, pick: CoinSide, quote: QuoteData | null): void
     {
-        if (!quote || !this.canPlace(bet, quote))
+        if (!quote || !this.canPlaceRound(bet, quote))
         {
             return;
         }
 
-        this.setStatus(RoundStatus.Requesting);
+        // Lock input before sending so a second tap cannot place another bet.
+        this.setRoundStatus(RoundStatus.Requesting);
         const reqId = NetworkManager.instance.send(new OutgoingPlaceRoundMessage(bet, pick, quote.quoteId));
         if (!reqId)
         {
-            this.onInterrupted();
+            this.onRoundInterrupted();
             return;
         }
 
-        this.pending = { reqId, bet, pick };
-        this.timeout = window.setTimeout(this.onInterrupted, 10000);
+        this.pendingRoundRequest = { reqId, bet, pick };
+        this.requestTimeout = window.setTimeout(this.onRoundInterrupted, RoundController.REQUEST_TIMEOUT_MS);
     }
 
-    private readonly onResponse = (message: IncomingPlaceRoundMessage): void =>
+    private readonly onPlaceRoundReceived = (message: IncomingPlaceRoundMessage): void =>
     {
-        if (!this.pending || message.reqId !== this.pending.reqId)
+        if (!this.pendingRoundRequest || message.reqId !== this.pendingRoundRequest.reqId)
         {
             return;
         }
 
-        const round = message.round;
-        if (!round || typeof round.id !== 'string' || !round.id || round.state !== 'open'
-            || round.bet !== this.pending.bet || round.pick !== this.pending.pick
-            || (round.result !== CoinSide.Heads && round.result !== CoinSide.Tails)
-            || !Number.isFinite(round.multiplier) || round.multiplier <= 0
-            || !Number.isFinite(round.payout) || round.payout < 0)
+        if (!this.isValidRound(message.round))
         {
-            this.onInterrupted();
+            this.onRoundInterrupted();
             return;
         }
 
-        this.pending = null;
-        this.currentRound = round;
-        this.setStatus(RoundStatus.Playing);
-        this.onRoundReceived(this.currentRound);
+        this.pendingRoundRequest = null;
+        this.currentRound = message.round;
+        this.setRoundStatus(RoundStatus.Playing);
+        this.onRoundReceived(message.round);
     };
+
+    private isValidRound(round: RoundData): boolean
+    {
+        if (!round || typeof round.id !== 'string' || !round.id)
+        {
+            return false;
+        }
+
+        if (round.state !== 'open')
+        {
+            return false;
+        }
+
+        const request = this.pendingRoundRequest;
+        if (!request || round.bet !== request.bet || round.pick !== request.pick)
+        {
+            return false;
+        }
+
+        if (round.result !== CoinSide.Heads && round.result !== CoinSide.Tails)
+        {
+            return false;
+        }
+
+        if (!Number.isFinite(round.multiplier) || round.multiplier <= 0)
+        {
+            return false;
+        }
+
+        return Number.isFinite(round.payout) && round.payout >= 0;
+    }
+
+    // Round acknowledgement
 
     public acknowledgeRound(): void
     {
@@ -97,22 +151,22 @@ export class RoundController
 
         if (!NetworkManager.instance.isConnected())
         {
-            this.setStatus(RoundStatus.Recovering);
+            this.setRoundStatus(RoundStatus.Recovering);
             return;
         }
 
-        this.setStatus(RoundStatus.Acknowledging);
+        this.setRoundStatus(RoundStatus.Acknowledging);
         this.pendingAckRequestId = NetworkManager.instance.send(new OutgoingAckRoundMessage(this.currentRound.id));
         if (!this.pendingAckRequestId)
         {
-            this.onInterrupted();
+            this.onRoundInterrupted();
             return;
         }
 
-        this.timeout = window.setTimeout(this.onInterrupted, 10000);
+        this.requestTimeout = window.setTimeout(this.onRoundInterrupted, RoundController.REQUEST_TIMEOUT_MS);
     }
 
-    private readonly onAckReceived = (message: IncomingAckRoundMessage): void =>
+    private readonly onAckRoundReceived = (message: IncomingAckRoundMessage): void =>
     {
         if (!this.pendingAckRequestId || message.reqId !== this.pendingAckRequestId)
         {
@@ -126,15 +180,18 @@ export class RoundController
 
         if (!Number.isFinite(message.balance) || message.balance < 0)
         {
-            this.onInterrupted();
+            this.onRoundInterrupted();
             return;
         }
 
         this.pendingAckRequestId = null;
+        // Apply the official balance before Idle refreshes the bet and quote.
         PlayerData.instance.setBalance(message.balance);
         this.currentRound = null;
-        this.setStatus(RoundStatus.Idle);
+        this.setRoundStatus(RoundStatus.Idle);
     };
+
+    // Balance updates
 
     private readonly onBalanceChanged = (message: IncomingBalanceChangedMessage): void =>
     {
@@ -144,52 +201,59 @@ export class RoundController
         }
     };
 
-    private readonly onError = (message: IncomingErrorMessage): void =>
+    // Errors and interruptions
+
+    private readonly onServerError = (message: IncomingErrorMessage): void =>
     {
         if (this.pendingAckRequestId && message.reqId === this.pendingAckRequestId)
         {
-            this.setStatus(RoundStatus.Recovering);
+            this.setRoundStatus(RoundStatus.Recovering);
             return;
         }
 
-        if (!this.pending || message.reqId !== this.pending.reqId)
+        if (!this.pendingRoundRequest || message.reqId !== this.pendingRoundRequest.reqId)
         {
             return;
         }
 
-        this.pending = null;
+        this.pendingRoundRequest = null;
         if (message.code === 'ROUND_OPEN')
         {
-            this.setStatus(RoundStatus.Recovering);
+            this.setRoundStatus(RoundStatus.Recovering);
             return;
         }
 
-        this.setStatus(RoundStatus.Idle, true);
+        this.setRoundStatus(RoundStatus.Idle);
+        this.onRoundRejected();
     };
 
-    private readonly onInterrupted = (): void =>
+    private readonly onRoundInterrupted = (): void =>
     {
         if (this.status === RoundStatus.Requesting || this.status === RoundStatus.Acknowledging)
         {
             // A late response can still resolve the original request. Never resend it.
-            this.setStatus(RoundStatus.Recovering);
+            this.setRoundStatus(RoundStatus.Recovering);
         }
     };
 
-    private setStatus(status: RoundStatus, rejected = false): void
+    // Round status
+
+    private setRoundStatus(status: RoundStatus): void
     {
-        window.clearTimeout(this.timeout);
+        window.clearTimeout(this.requestTimeout);
         this.status = status;
-        this.onStatusChanged(status, rejected);
+        this.onRoundStatusChanged(status);
     }
+
+    // Cleanup
 
     public destroy(): void
     {
-        window.clearTimeout(this.timeout);
-        NetworkManager.instance.unsubscribe(IncomingPlaceRoundMessage, this.onResponse);
-        NetworkManager.instance.unsubscribe(IncomingAckRoundMessage, this.onAckReceived);
+        window.clearTimeout(this.requestTimeout);
+        NetworkManager.instance.unsubscribe(IncomingPlaceRoundMessage, this.onPlaceRoundReceived);
+        NetworkManager.instance.unsubscribe(IncomingAckRoundMessage, this.onAckRoundReceived);
         NetworkManager.instance.unsubscribe(IncomingBalanceChangedMessage, this.onBalanceChanged);
-        NetworkManager.instance.unsubscribe(IncomingErrorMessage, this.onError);
-        NetworkManager.instance.unsubscribe(DisconnectedMessage, this.onInterrupted);
+        NetworkManager.instance.unsubscribe(IncomingErrorMessage, this.onServerError);
+        NetworkManager.instance.unsubscribe(DisconnectedMessage, this.onRoundInterrupted);
     }
 }

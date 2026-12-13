@@ -6,16 +6,16 @@ import { OutgoingGetQuoteMessage } from '../network/messages/outgoing/OutgoingGe
 
 export class QuoteController
 {
-    private readonly onChanged: (quote: QuoteData | null) => void;
+    private readonly onQuoteChanged: (quote: QuoteData | null) => void;
     private currentQuote: QuoteData | null = null;
-    private pending: { reqId: string; bet: number } | null = null;
+    private pendingQuoteRequest: { reqId: string; bet: number } | null = null;
     private expiryTimer: number | undefined;
 
-    constructor(onChanged: (quote: QuoteData | null) => void)
+    constructor(onQuoteChanged: (quote: QuoteData | null) => void)
     {
-        this.onChanged = onChanged;
+        this.onQuoteChanged = onQuoteChanged;
         NetworkManager.instance.subscribe(IncomingGetQuoteMessage, this.onQuoteReceived);
-        NetworkManager.instance.subscribe(DisconnectedMessage, this.invalidate);
+        NetworkManager.instance.subscribe(DisconnectedMessage, this.clearQuote);
     }
 
     public get quote(): QuoteData | null
@@ -25,7 +25,7 @@ export class QuoteController
 
     public requestQuote(bet: number): void
     {
-        this.invalidate();
+        this.clearQuote();
 
         if (!Number.isInteger(bet) || bet <= 0 || !NetworkManager.instance.isConnected())
         {
@@ -35,18 +35,19 @@ export class QuoteController
         const reqId = NetworkManager.instance.send(new OutgoingGetQuoteMessage(bet));
         if (reqId)
         {
-            this.pending = { reqId, bet };
+            this.pendingQuoteRequest = { reqId, bet };
         }
     }
 
     private readonly onQuoteReceived = (message: IncomingGetQuoteMessage): void =>
     {
-        if (!this.pending || message.reqId !== this.pending.reqId || message.bet !== this.pending.bet)
+        const request = this.pendingQuoteRequest;
+        if (!request || message.reqId !== request.reqId || message.bet !== request.bet)
         {
             return;
         }
 
-        this.pending = null;
+        this.pendingQuoteRequest = null;
 
         if (typeof message.quoteId !== 'string' || !message.quoteId.trim() || typeof message.expiresAt !== 'string')
         {
@@ -67,22 +68,22 @@ export class QuoteController
 
         this.currentQuote = quote;
         this.expiryTimer = window.setTimeout(() => this.requestQuote(quote.bet), expiresAt - Date.now());
-        this.onChanged(quote);
+        this.onQuoteChanged(quote);
     };
 
-    public readonly invalidate = (): void =>
+    public readonly clearQuote = (): void =>
     {
         window.clearTimeout(this.expiryTimer);
         this.expiryTimer = undefined;
-        this.pending = null;
+        this.pendingQuoteRequest = null;
         this.currentQuote = null;
-        this.onChanged(null);
+        this.onQuoteChanged(null);
     };
 
     public destroy(): void
     {
         NetworkManager.instance.unsubscribe(IncomingGetQuoteMessage, this.onQuoteReceived);
-        NetworkManager.instance.unsubscribe(DisconnectedMessage, this.invalidate);
-        this.invalidate();
+        NetworkManager.instance.unsubscribe(DisconnectedMessage, this.clearQuote);
+        this.clearQuote();
     }
 }

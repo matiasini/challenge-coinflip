@@ -50,7 +50,7 @@ export class GameplayState extends AbstractState
         this.createBalanceArea();
         this.createCoinArea();
         this.quoteController = new QuoteController(this.onQuoteChanged);
-        this.roundController = new RoundController(this.onRoundStatusChanged, this.onRoundReceived);
+        this.roundController = new RoundController(this.onRoundStatusChanged, this.onRoundReceived, this.onRoundRejected);
         this.createControlsArea();
         this.onResize(this.engine.viewport.info);
 
@@ -87,6 +87,8 @@ export class GameplayState extends AbstractState
         this.addElement(this.controls, GameLayer.UI, GameplayAreasLayout.controls);
     }
 
+    // Player balance and selection
+
     private readonly onBalanceChanged = (event: BalanceChangedEvent): void =>
     {
         if (this.roundController.isIdle)
@@ -105,12 +107,14 @@ export class GameplayState extends AbstractState
         this.quoteController.requestQuote(bet);
     };
 
+    // Quotes and round placement
+
     private readonly onQuoteChanged = (quote: QuoteData | null): void =>
     {
         if (this.roundController.isIdle)
         {
             this.controls.setQuote(quote);
-            this.controls.setFlipEnabled(this.roundController.canPlace(this.controls.bet, quote));
+            this.controls.setFlipEnabled(this.roundController.canPlaceRound(this.controls.bet, quote));
         }
     };
 
@@ -125,52 +129,88 @@ export class GameplayState extends AbstractState
         this.roundController.placeRound(this.controls.bet, this.coin.side, this.quoteController.quote);
     };
 
-    private readonly onRoundStatusChanged = (status: RoundStatus, rejected: boolean): void =>
+    // Each round status owns its UI changes.
+
+    private readonly onRoundStatusChanged = (status: RoundStatus): void =>
     {
-        // Start the flight from the current levitation pose.
-        if (status === RoundStatus.Playing)
+        switch (status)
         {
-            this.controls.setWaiting(false);
-            this.controls.setSkipping(true);
-            return;
-        }
+            case RoundStatus.Idle:
+                this.onRoundIdle();
+                break;
 
-        if (status === RoundStatus.Acknowledging)
-        {
-            return;
-        }
+            case RoundStatus.Requesting:
+                this.onRoundRequesting();
+                break;
 
-        const idle = status === RoundStatus.Idle;
-        const waiting = status === RoundStatus.Requesting;
-        this.coin.setSelectionEnabled(idle);
-        this.controls.setBetEnabled(idle);
-        this.controls.setWaiting(waiting);
-        this.coin.setWaiting(waiting);
+            case RoundStatus.Playing:
+                this.onRoundPlaying();
+                break;
 
-        if (waiting)
-        {
-            this.quoteController.invalidate();
-        }
-        else if (idle)
-        {
-            if (rejected)
-            {
-                this.coin.showIssue(false);
-            }
+            case RoundStatus.Acknowledging:
+                this.onRoundAcknowledging();
+                break;
 
-            // A clamped bet already requests its quote through onBetChanged.
-            const previousBet = this.controls.bet;
-            this.controls.setMaxBet(PlayerData.instance.balance);
-            if (this.controls.bet === previousBet)
-            {
-                this.quoteController.requestQuote(this.controls.bet);
-            }
-        }
-        else if (status === RoundStatus.Recovering)
-        {
-            this.coin.showIssue(true);
+            case RoundStatus.Recovering:
+                this.onRoundRecovering();
+                break;
         }
     };
+
+    private onRoundIdle(): void
+    {
+        this.coin.setWaiting(false);
+        this.controls.setWaiting(false);
+        this.coin.setSelectionEnabled(true);
+
+        // setMaxBet also refreshes the buttons. A changed bet triggers onBetChanged.
+        const previousBet = this.controls.bet;
+        this.controls.setMaxBet(PlayerData.instance.balance);
+        if (this.controls.bet === previousBet)
+        {
+            this.quoteController.requestQuote(this.controls.bet);
+        }
+    }
+
+    private onRoundRequesting(): void
+    {
+        this.coin.setSelectionEnabled(false);
+        this.controls.setBetEnabled(false);
+        this.coin.setWaiting(true);
+        this.controls.setWaiting(true);
+
+        // Stop automatic renewal but keep the quoted values visible during the flip.
+        this.quoteController.clearQuote();
+    }
+
+    private onRoundPlaying(): void
+    {
+        // Leave the coin in its current pose so the launch continues from levitation.
+        this.controls.setWaiting(false);
+        this.controls.setSkipping(true);
+    }
+
+    private onRoundAcknowledging(): void
+    {
+        this.controls.setSkipping(false);
+    }
+
+    private onRoundRecovering(): void
+    {
+        // Keep input locked until the server confirms what happened.
+        this.coin.setSelectionEnabled(false);
+        this.controls.setBetEnabled(false);
+        this.controls.setWaiting(false);
+        this.coin.setWaiting(false);
+        this.coin.showIssue(true);
+    }
+
+    private readonly onRoundRejected = (): void =>
+    {
+        this.coin.showIssue(false);
+    };
+
+    // Round presentation
 
     private readonly onRoundReceived = (round: RoundData): void =>
     {
@@ -178,12 +218,11 @@ export class GameplayState extends AbstractState
         {
             this.coin.showResult(round.payout);
             this.controls.showResult(round);
-        }, this.onPresentationCompleted);
+        }, this.onRoundPresentationCompleted);
     };
 
-    private readonly onPresentationCompleted = (): void =>
+    private readonly onRoundPresentationCompleted = (): void =>
     {
-        this.controls.setSkipping(false);
         this.roundController.acknowledgeRound();
     };
 
