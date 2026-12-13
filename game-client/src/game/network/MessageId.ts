@@ -9,5 +9,8 @@ export enum MessageId
     Quote = 'quote',
 
     PlaceRound = 'place_round',
-    Round = 'round'
+    Round = 'round',
+
+    AckRound = 'ack_round',
+    Acked = 'acked'
 }

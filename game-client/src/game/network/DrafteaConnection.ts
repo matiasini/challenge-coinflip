@@ -1,3 +1,4 @@
+import { IncomingAckRoundMessage } from './messages/incoming/IncomingAckRoundMessage.ts';
 import { IncomingBalanceChangedMessage } from './messages/incoming/IncomingBalanceChangedMessage.ts';
 import { IncomingErrorMessage } from './messages/incoming/IncomingErrorMessage.ts';
 import type { INetworkConnection } from '../../framework/network/INetworkConnection.ts';
@@ -186,6 +187,10 @@ export class DrafteaConnection implements INetworkConnection
 
             case MessageId.Error:
                 this.onMessage?.(new IncomingErrorMessage(json));
+                break;
+
+            case MessageId.Acked:
+                this.onMessage?.(new IncomingAckRoundMessage(json));
                 break;
 
             case MessageId.Round:

@@ -26,6 +26,7 @@ export class GameplayState extends AbstractState
     private coin!: CoinArea;
     private roundController!: RoundController;
     private quoteController!: QuoteController;
+    private presentationTimer: number | undefined;
     private controls!: ControlsArea;
 
     constructor()
@@ -119,8 +120,13 @@ export class GameplayState extends AbstractState
         this.roundController.placeRound(this.controls.bet, this.coin.side, this.quoteController.quote);
     };
 
-    private readonly onRoundStatusChanged = (status: RoundStatus): void =>
+    private readonly onRoundStatusChanged = (status: RoundStatus, rejected: boolean): void =>
     {
+        if (status === RoundStatus.Acknowledging)
+        {
+            return;
+        }
+
         const idle = status === RoundStatus.Idle;
         const waiting = status === RoundStatus.Requesting;
         this.coin.setSelectionEnabled(idle);
@@ -134,8 +140,18 @@ export class GameplayState extends AbstractState
         }
         else if (idle)
         {
-            this.coin.showIssue(false);
-            this.quoteController.requestQuote(this.controls.bet);
+            if (rejected)
+            {
+                this.coin.showIssue(false);
+            }
+
+            // A clamped bet already requests its quote through onBetChanged.
+            const previousBet = this.controls.bet;
+            this.controls.setMaxBet(PlayerData.instance.balance);
+            if (this.controls.bet === previousBet)
+            {
+                this.quoteController.requestQuote(this.controls.bet);
+            }
         }
         else if (status === RoundStatus.Recovering)
         {
@@ -147,10 +163,19 @@ export class GameplayState extends AbstractState
     {
         this.coin.showResult(round.result, round.payout);
         this.controls.showResult(round);
+
+        // Keep the result visible until the flip animation supplies its completion callback.
+        this.presentationTimer = window.setTimeout(this.onPresentationCompleted, 1000);
+    };
+
+    private readonly onPresentationCompleted = (): void =>
+    {
+        this.roundController.acknowledgeRound();
     };
 
     protected override onDestroy(): void
     {
+        window.clearTimeout(this.presentationTimer);
         this.roundController.destroy();
         this.quoteController.destroy();
         EventBus.unsubscribe(BalanceChangedEvent, this.onBalanceChanged);
