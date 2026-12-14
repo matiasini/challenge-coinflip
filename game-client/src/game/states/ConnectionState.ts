@@ -1,3 +1,4 @@
+import { GameConfig } from '../config/GameConfig.ts';
 import { Sprite, Text } from 'pixi.js';
 
 import type { ViewportInfo } from '../../framework/layout/ViewportManager.ts';
@@ -21,8 +22,6 @@ import { GameTexts } from '../config/GameTexts.ts';
 export class ConnectionState extends AbstractState
 {
     private background!: Sprite;
-
-    private static readonly DEBUG_LOGS: boolean = true;
 
     private statusText!: Text;
 
@@ -133,7 +132,7 @@ export class ConnectionState extends AbstractState
 
     private readonly onWelcome = (message: IncomingHelloMessage): void =>
     {
-        if (ConnectionState.DEBUG_LOGS)
+        if (GameConfig.DEBUG_NETWORK)
         {
             console.log('[ConnectionState] Welcome received');
             console.log('[ConnectionState] User:', message.userId);
@@ -151,16 +150,22 @@ export class ConnectionState extends AbstractState
 
     private readonly onConnected = (_message: ConnectedMessage): void =>
     {
-        if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Connected');}
+        if (GameConfig.DEBUG_NETWORK)
+        {
+            console.log('[ConnectionState] Connected');
+        }
 
         this.setStatus(GameTexts.getText(GameTexts.InitializingSession));
 
-        NetworkManager.instance.send(new OutgoingHelloMessage('1.0.0'));
+        NetworkManager.instance.send(new OutgoingHelloMessage(GameConfig.CLIENT_VERSION));
     };
     
     private readonly onDisconnected = (message: DisconnectedMessage): void =>
     {
-        if (ConnectionState.DEBUG_LOGS) { console.log('[ConnectionState] Disconnected:', message.code);}
+        if (GameConfig.DEBUG_NETWORK)
+        {
+            console.log('[ConnectionState] Disconnected:', message.code);
+        }
 
         this.setError(GameTexts.getText(GameTexts.Disconnected));
     };

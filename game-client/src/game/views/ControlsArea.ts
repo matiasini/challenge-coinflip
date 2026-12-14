@@ -1,3 +1,4 @@
+import { GameConfig } from '../config/GameConfig.ts';
 import { gsap } from 'gsap';
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { Spinner } from '../../framework/ui/Spinner.ts';
@@ -12,10 +13,6 @@ import { button, image, label } from './AreaElements.ts';
 
 export class ControlsArea extends Container
 {
-    private static readonly MAX_BET = 5000;
-    private static readonly STEP = 10;
-    private static readonly PRESETS = [10, 50, 100, 500];
-
     private static readonly TURBO_TAP_GUARD_MS = 300;
 
     private readonly skipButton = new Container();
@@ -61,14 +58,14 @@ export class ControlsArea extends Container
 
         const minus = image(ImageId.ButtonMinus, stepWidth, stepHeight, 0, 0);
         const plus = image(ImageId.ButtonPlus, stepWidth, stepHeight, 0, 0);
-        this.minus = this.addChild(button(minus, '', 16, () => this.setBet(this.bet - ControlsArea.STEP)));
-        this.plus = this.addChild(button(plus, '', 16, () => this.setBet(this.bet + ControlsArea.STEP)));
+        this.minus = this.addChild(button(minus, '', 16, () => this.setBet(this.bet - GameConfig.BET_STEP)));
+        this.plus = this.addChild(button(plus, '', 16, () => this.setBet(this.bet + GameConfig.BET_STEP)));
         this.minus.position.set(-offset, rowY);
         this.plus.position.set(offset, rowY);
 
-        const slot = contentWidth / ControlsArea.PRESETS.length;
+        const slot = contentWidth / GameConfig.BET_PRESETS.length;
         const size = slot - gap;
-        ControlsArea.PRESETS.forEach((value, index) =>
+        GameConfig.BET_PRESETS.forEach((value, index) =>
         {
             const chip = image(ImageId.ButtonCasino, size, size, 0, 0);
             const preset = this.addChild(button(chip, String(value), 17, () => this.setBet(value)));
@@ -77,7 +74,7 @@ export class ControlsArea extends Container
         });
 
         this.createSummary(top + betHeight + gap, height - betHeight - gap, contentWidth);
-        this.currentBet = Math.min(10, Math.max(0, Math.floor(balance)));
+        this.currentBet = Math.min(GameConfig.DEFAULT_BET, Math.max(0, Math.floor(balance)));
         this.setMaxBet(balance);
     }
 
@@ -193,7 +190,7 @@ export class ControlsArea extends Container
     {
         this.turboSwitch.visible = enabled;
         this.turboSwitch.eventMode = enabled ? 'static' : 'none';
-        this.minus.setEnabled(enabled && this.bet > 1);
+        this.minus.setEnabled(enabled && this.bet > GameConfig.MIN_BET);
         this.plus.setEnabled(enabled && this.bet < this.maxBet);
         for (const [amount, chip] of this.chips)
         {
@@ -251,14 +248,14 @@ export class ControlsArea extends Container
 
     public setMaxBet(balance: number): void
     {
-        this.maxBet = Math.max(0, Math.min(ControlsArea.MAX_BET, Math.floor(balance)));
+        this.maxBet = Math.max(0, Math.min(GameConfig.MAX_BET, Math.floor(balance)));
         this.setBet(this.currentBet);
     }
 
     private setBet(value: number): void
     {
         const previous = this.currentBet;
-        this.currentBet = Math.min(this.maxBet, Math.max(1, value));
+        this.currentBet = Math.min(this.maxBet, Math.max(GameConfig.MIN_BET, value));
         this.amount.text = '$' + this.bet.toFixed(2);
         this.setBetEnabled(true);
 

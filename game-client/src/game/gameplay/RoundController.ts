@@ -1,3 +1,4 @@
+import { GameConfig } from '../config/GameConfig.ts';
 import { NetworkManager } from '../../framework/network/NetworkManager.ts';
 import { DisconnectedMessage } from '../../framework/network/messages/DisconnectedMessage.ts';
 import { PlayerData } from '../data/PlayerData.ts';
@@ -14,8 +15,6 @@ import { RoundStatus } from './RoundStatus.ts';
 
 export class RoundController
 {
-    private static readonly REQUEST_TIMEOUT_MS = 10000;
-
     private readonly onRoundRejected: () => void;
     private readonly onRoundStatusChanged: (status: RoundStatus) => void;
     private readonly onRoundReceived: (round: RoundData) => void;
@@ -67,7 +66,7 @@ export class RoundController
             return false;
         }
 
-        return bet > 0 && bet <= PlayerData.instance.balance;
+        return bet >= GameConfig.MIN_BET && bet <= GameConfig.MAX_BET && bet <= PlayerData.instance.balance;
     }
 
     public placeRound(bet: number, pick: CoinSide, quote: QuoteData | null): void
@@ -87,7 +86,7 @@ export class RoundController
         }
 
         this.pendingRoundRequest = { reqId, bet, pick };
-        this.requestTimeout = window.setTimeout(this.onRoundInterrupted, RoundController.REQUEST_TIMEOUT_MS);
+        this.requestTimeout = window.setTimeout(this.onRoundInterrupted, GameConfig.REQUEST_TIMEOUT_MS);
     }
 
     private readonly onPlaceRoundReceived = (message: IncomingPlaceRoundMessage): void =>
@@ -163,7 +162,7 @@ export class RoundController
             return;
         }
 
-        this.requestTimeout = window.setTimeout(this.onRoundInterrupted, RoundController.REQUEST_TIMEOUT_MS);
+        this.requestTimeout = window.setTimeout(this.onRoundInterrupted, GameConfig.REQUEST_TIMEOUT_MS);
     }
 
     private readonly onAckRoundReceived = (message: IncomingAckRoundMessage): void =>

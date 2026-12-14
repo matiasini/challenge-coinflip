@@ -1,3 +1,4 @@
+import { GameConfig } from '../config/GameConfig.ts';
 import { NetworkManager } from '../../framework/network/NetworkManager.ts';
 import { DisconnectedMessage } from '../../framework/network/messages/DisconnectedMessage.ts';
 import { QuoteData } from '../data/QuoteData.ts';
@@ -27,7 +28,7 @@ export class QuoteController
     {
         this.clearQuote();
 
-        if (!Number.isInteger(bet) || bet <= 0 || !NetworkManager.instance.isConnected())
+        if (!Number.isInteger(bet) || bet < GameConfig.MIN_BET || bet > GameConfig.MAX_BET || !NetworkManager.instance.isConnected())
         {
             return;
         }

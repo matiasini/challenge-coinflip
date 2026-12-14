@@ -1,3 +1,5 @@
+import { GameConfig } from './config/GameConfig.ts';
+
 export enum StartupMilestone
 {
     EngineReady = 'EngineReady',
@@ -16,5 +18,9 @@ export function markStartup(milestone: StartupMilestone): void
     }
 
     const mark = performance.mark(milestone);
-    console.log(`[Startup] ${milestone}: ${Math.round(mark.startTime)} ms`);
+
+    if (GameConfig.DEBUG_STARTUP)
+    {
+        console.log(`[Startup] ${milestone}: ${Math.round(mark.startTime)} ms`);
+    }
 }

@@ -1,3 +1,4 @@
+import { GameConfig } from '../config/GameConfig.ts';
 import { IncomingAckRoundMessage } from './messages/incoming/IncomingAckRoundMessage.ts';
 import { IncomingBalanceChangedMessage } from './messages/incoming/IncomingBalanceChangedMessage.ts';
 import { IncomingErrorMessage } from './messages/incoming/IncomingErrorMessage.ts';
@@ -26,11 +27,22 @@ export class DrafteaConnection implements INetworkConnection
 
     private onMessage: ((message: NetworkMessage) => void) | null = null;
 
-    private static readonly DEBUG_LOGS: boolean = true;
-    
-    constructor(url: string)
+    constructor(userId: string, sessionId?: string)
     {
-        this.url = url;
+        this.url = this.buildUrl(userId, sessionId);
+    }
+
+    private buildUrl(userId: string, sessionId?: string): string
+    {
+        const url = new URL(`/games/${GameConfig.GAME_ID}`, GameConfig.SERVER_URL);
+        url.searchParams.set('userId', userId);
+
+        if (sessionId)
+        {
+            url.searchParams.set('sessionId', sessionId);
+        }
+
+        return url.toString();
     }
 
     public initialize(onMessage: (message: NetworkMessage) => void): void
@@ -51,7 +63,10 @@ export class DrafteaConnection implements INetworkConnection
 
         socket.onopen = () =>
         {
-            console.log('[Draftea] Connected');
+            if (GameConfig.DEBUG_NETWORK)
+            {
+                console.log('[Draftea] Connected');
+            }
 
             this.onMessage?.(new ConnectedMessage());
         };
@@ -74,7 +89,10 @@ export class DrafteaConnection implements INetworkConnection
         {
             this.socket = null;
 
-            console.log('[Draftea] Disconnected:', event.code, event.reason);
+            if (GameConfig.DEBUG_NETWORK)
+            {
+                console.log('[Draftea] Disconnected:', event.code, event.reason);
+            }
 
             this.onMessage?.(
                 new DisconnectedMessage(event.code, event.reason, event.wasClean)
@@ -125,7 +143,7 @@ export class DrafteaConnection implements INetworkConnection
             return null;
         }
 
-        if (DrafteaConnection.DEBUG_LOGS)
+        if (GameConfig.DEBUG_NETWORK)
         {
             console.log('[Draftea] Sent:', json);
         }
@@ -135,7 +153,7 @@ export class DrafteaConnection implements INetworkConnection
 
     private handleMessage(data: unknown): void
     {
-        if (DrafteaConnection.DEBUG_LOGS)
+        if (GameConfig.DEBUG_NETWORK)
         {
             console.log('[Draftea] Received:', data);
         }
