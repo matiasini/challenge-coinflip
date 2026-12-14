@@ -8,6 +8,8 @@ export class GameTexts
     public static readonly InitializingSession = 'label.initializingSession';
     public static readonly ConnectionTimeout = 'label.connectionTimeout';
     public static readonly ConnectionFailed = 'label.connectionFailed';
+    public static readonly ConnectionLost = 'label.connectionLost';
+    public static readonly ReloadGame = 'label.reloadGame';
     public static readonly Disconnected = 'label.disconnected';
     public static readonly Reconnecting = 'label.reconnecting';
 
@@ -54,6 +56,8 @@ export class GameTexts
         [GameTexts.InitializingSession, 'Initializing session'],
         [GameTexts.ConnectionTimeout, 'Connection timed out'],
         [GameTexts.ConnectionFailed, 'Connection failed'],
+        [GameTexts.ConnectionLost, 'Connection lost'],
+        [GameTexts.ReloadGame, 'Please reload the game to reconnect.'],
         [GameTexts.Disconnected, 'Disconnected'],
         [GameTexts.Reconnecting, 'Reconnecting'],
         [GameTexts.GameTitle, 'COIN FLIP'],

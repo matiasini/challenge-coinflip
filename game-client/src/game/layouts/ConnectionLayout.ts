@@ -22,6 +22,29 @@ export const ConnectionLayout =
                         maxScale: 1.2
                     }
             } satisfies LayoutConfig,
+        disconnectionBackdrop:
+            {
+                portrait:
+                    {
+                        x: 0,
+                        y: 0,
+                        width: 1,
+                        height: 1,
+                        scaleMode: ScaleMode.Stretch
+                    }
+            } satisfies LayoutConfig,
+        disconnectionMessage:
+            {
+                portrait:
+                    {
+                        x: 0.5,
+                        y: 0.5,
+                        width: 0.9,
+                        height: 0.9,
+                        scaleMode: ScaleMode.Fit,
+                        maxScale: 1
+                    }
+            } satisfies LayoutConfig,
         retryButton:
             {
                 portrait:

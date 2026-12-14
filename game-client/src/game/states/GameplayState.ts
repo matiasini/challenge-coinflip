@@ -7,6 +7,8 @@ import { ImageId } from '../GameAssets.ts';
 import { markStartup, StartupMilestone } from '../StartupTiming.ts';
 import { GameStateId } from '../GameStateId.ts';
 
+import { NetworkManager } from '../../framework/network/NetworkManager.ts';
+import { DisconnectedMessage } from '../../framework/network/messages/DisconnectedMessage.ts';
 import { EventBus } from '../../framework/events/EventBus.ts';
 import { BalanceChangedEvent } from '../events/BalanceChangedEvent.ts';
 import { PlayerData } from '../data/PlayerData.ts';
@@ -20,6 +22,7 @@ import { alignLandscapeAreas, GameplayAreasLayout } from '../layouts/GameplayAre
 import { BalanceArea } from '../views/BalanceArea.ts';
 import { CoinArea } from '../views/CoinArea.ts';
 import { ControlsArea } from '../views/ControlsArea.ts';
+import { DisconnectionView } from '../views/DisconnectionView.ts';
 
 export class GameplayState extends AbstractState
 {
@@ -29,6 +32,7 @@ export class GameplayState extends AbstractState
     private roundController!: RoundController;
     private quoteController!: QuoteController;
     private controls!: ControlsArea;
+    private disconnectionView?: DisconnectionView;
 
     constructor()
     {
@@ -57,6 +61,7 @@ export class GameplayState extends AbstractState
         this.createControlsArea();
         this.onResize(this.engine.viewport.info);
 
+        NetworkManager.instance.subscribe(DisconnectedMessage, this.onDisconnected);
         EventBus.subscribe(BalanceChangedEvent, this.onBalanceChanged);
         markStartup(StartupMilestone.GameplayReady);
         this.quoteController.requestQuote(this.controls.bet);
@@ -109,6 +114,19 @@ export class GameplayState extends AbstractState
         this.controls.setOnSkip(this.onSkipPressed);
         this.addElement(this.controls, GameLayer.UI, GameplayAreasLayout.controls);
     }
+
+    private readonly onDisconnected = (): void =>
+    {
+        if (this.disconnectionView)
+        {
+            return;
+        }
+
+        this.getLayer(GameLayer.Middle).eventMode = 'none';
+        this.getLayer(GameLayer.UI).eventMode = 'none';
+
+        this.disconnectionView = new DisconnectionView(this);
+    };
 
     // Player balance and selection
     private readonly onBalanceChanged = (event: BalanceChangedEvent): void =>
@@ -275,6 +293,7 @@ export class GameplayState extends AbstractState
 
     protected override onDestroy(): void
     {
+        NetworkManager.instance.unsubscribe(DisconnectedMessage, this.onDisconnected);
         this.roundController.destroy();
         this.quoteController.destroy();
         EventBus.unsubscribe(BalanceChangedEvent, this.onBalanceChanged);

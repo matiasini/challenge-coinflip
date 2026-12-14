@@ -63,7 +63,7 @@ export abstract class AbstractState
     }
 
     // Elements
-    protected addElement<T extends Container>(element: T, layer: GameLayer, layout?: LayoutConfig): T
+    public addElement<T extends Container>(element: T, layer: GameLayer, layout?: LayoutConfig): T
     {
         this.getLayer(layer).addChild(element);
 
