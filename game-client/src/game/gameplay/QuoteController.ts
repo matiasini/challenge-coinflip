@@ -9,6 +9,7 @@ import { OutgoingGetQuoteMessage } from '../network/messages/outgoing/OutgoingGe
 export class QuoteController
 {
     private readonly onQuoteChanged: (quote: QuoteData | null) => void;
+    private readonly onQuoteFailed: () => void;
     private currentQuote: QuoteData | null = null;
     private pendingQuoteRequest: { reqId: string; bet: number } | null = null;
     private requestTimeout: number | undefined;
@@ -16,9 +17,10 @@ export class QuoteController
     private retryCount = 0;
     private expiryTimer: number | undefined;
 
-    constructor(onQuoteChanged: (quote: QuoteData | null) => void)
+    constructor(onQuoteChanged: (quote: QuoteData | null) => void, onQuoteFailed: () => void)
     {
         this.onQuoteChanged = onQuoteChanged;
+        this.onQuoteFailed = onQuoteFailed;
         NetworkManager.instance.subscribe(IncomingGetQuoteMessage, this.onQuoteReceived);
         NetworkManager.instance.subscribe(IncomingErrorMessage, this.onServerError);
         NetworkManager.instance.subscribe(DisconnectedMessage, this.clearQuote);
@@ -75,7 +77,7 @@ export class QuoteController
         this.clearPendingRequest();
         if (this.retryCount >= GameConfig.QUOTE_MAX_RETRIES)
         {
-            console.warn('[QuoteController] Quote retries exhausted');
+            this.onQuoteFailed();
             return;
         }
 

@@ -52,7 +52,7 @@ export class GameplayState extends AbstractState
         this.createSoundButton();
         this.createBalanceArea();
         this.createCoinArea();
-        this.quoteController = new QuoteController(this.onQuoteChanged);
+        this.quoteController = new QuoteController(this.onQuoteChanged, this.onQuoteFailed);
         this.roundController = new RoundController(this.onRoundStatusChanged, this.onRoundReceived, this.onRoundRejected);
         this.createControlsArea();
         this.onResize(this.engine.viewport.info);
@@ -144,6 +144,11 @@ export class GameplayState extends AbstractState
                 markStartup(StartupMilestone.FirstBetReady);
             }
         }
+    };
+
+    private readonly onQuoteFailed = (): void =>
+    {
+        console.warn('[GameplayState] Unable to retrieve quote');
     };
 
     private readonly onFlipPressed = (): void =>
