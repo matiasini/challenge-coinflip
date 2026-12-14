@@ -1,34 +1,121 @@
 import type { Container } from 'pixi.js';
 import { ScaleMode } from '../../framework/layout/LayoutConfig.ts';
-import type { LayoutProperties } from '../../framework/layout/LayoutConfig.ts';
+import type { LayoutConfig } from '../../framework/layout/LayoutConfig.ts';
 
 export const areaWidth = 360;
 
-// Centers and available space in the two reference viewports.
-function portrait(y: number, height: number, width = areaWidth): LayoutProperties
-{
-    return { x: 0.5, y: y / 844, width: width / 390, height: height / 844, scaleMode: ScaleMode.Fit, maxScale: 1.5 };
-}
-
-function landscape(x: number, y: number, width: number, height: number): LayoutProperties
-{
-    return { x: x / 844, y: y / 390, width: width / 844, height: height / 390, scaleMode: ScaleMode.Fit, maxScale: 1.5 };
-}
-
+// Positions and available sizes are fractions of the viewport. Offsets are in pixels.
 export const GameplayAreasLayout =
 {
-    logo: { portrait: portrait(40, 56, 254), landscape: landscape(422, 28, 204, 44) },
+    logo:
+    {
+        portrait:
+        {
+            x: 0.5,
+            y: 0.04739,
+            width: 0.65128,
+            height: 0.06635,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 1.5
+        },
+        landscape:
+        {
+            x: 0.5,
+            y: 0.07179,
+            width: 0.24171,
+            height: 0.11282,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 1.5
+        }
+    },
     sound:
     {
-        portrait: { x: 1, offsetX: -32, y: 40 / 844, width: 36 / 390, height: 36 / 844, scaleMode: ScaleMode.Fit, maxScale: 44 / 128 },
-        landscape: { x: 1, offsetX: -32, y: 28 / 390, height: 36 / 390, scaleMode: ScaleMode.Height, maxScale: 44 / 128 }
+        portrait:
+        {
+            x: 1,
+            offsetX: -32,
+            y: 0.04739,
+            width: 0.09231,
+            height: 0.04265,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 0.34375
+        },
+        landscape:
+        {
+            x: 1,
+            offsetX: -32,
+            y: 0.07179,
+            height: 0.09231,
+            scaleMode: ScaleMode.Height,
+            maxScale: 0.34375
+        }
     },
-    balance: { portrait: portrait(119, 78), landscape: landscape(211, 90, 380, 66) },
-    coin: { portrait: portrait(316, 296), landscape: landscape(211, 256, 380, 250) },
-    controls: { portrait: portrait(653, 362), landscape: landscape(633, 219, 380, 324) }
-};
+    balance:
+    {
+        portrait:
+        {
+            x: 0.5,
+            y: 0.141,
+            width: 0.92308,
+            height: 0.09242,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 1.5
+        },
+        landscape:
+        {
+            x: 0.25,
+            y: 0.23077,
+            width: 0.45024,
+            height: 0.16923,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 1.5
+        }
+    },
+    coin:
+    {
+        portrait:
+        {
+            x: 0.5,
+            y: 0.37441,
+            width: 0.92308,
+            height: 0.35071,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 1.5
+        },
+        landscape:
+        {
+            x: 0.25,
+            y: 0.65641,
+            width: 0.45024,
+            height: 0.64103,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 1.5
+        }
+    },
+    controls:
+    {
+        portrait:
+        {
+            x: 0.5,
+            y: 0.7737,
+            width: 0.92308,
+            height: 0.42891,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 1.5
+        },
+        landscape:
+        {
+            x: 0.75,
+            y: 0.56154,
+            width: 0.45024,
+            height: 0.83077,
+            scaleMode: ScaleMode.Fit,
+            maxScale: 1.5
+        }
+    },
+} satisfies Record<string, LayoutConfig>;
 
-// Fit can be limited by width or maxScale. Align against the actual controls height.
+// When width or maxScale limits the controls, align the left column to their visible height.
 export function alignLandscapeAreas(balance: Container, coin: Container, controls: Container): void
 {
     const height = controls.height;
