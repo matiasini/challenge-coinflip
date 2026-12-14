@@ -1,19 +1,89 @@
-# Decision log — working draft | 12 December 2026
+# Decision log
 
-Entries reflect the conversation and candidate-reported tests, not an independent source audit. Planned work is marked explicitly. Revise in the candidate's own words before delivery.
+## 1. Technology stack
 
-1. **Stack — implemented.** TypeScript + PixiJS + Vite + GSAP, with @pixi/sound. Phaser was the main alternative (more integrated services); Pixi offers explicit control and a compact 2D rendering model at the cost of writing lifecycle/layout glue. Low-end Android performance is unmeasured. For 20 games/5 developers, revisit versioned shared packages, contract tests and build tooling after repeated needs emerge, rather than premature generalization.
-2. **Framework provenance and repository — implemented; permission pending confirmation.** Explicitly import the pre-existing sandbox into `game-client/`, retain original server/diagnostic client, keep separate package/lockfile in one Git repo. Alternatives subtree, submodule or private npm package introduce evaluation friction. Separate sandbox history can be shared if requested. Record source SHA, permission and time accounting; do not misrepresent prior work. Port 8081 avoids existing SmartFoxServer. Faults off for happy-path tests, on for mandatory resilience tests later.
-3. **State lifecycle and access — implemented.** Synchronous state factory transitions, owned layer containers and cleanup hooks rather than speculative async queues. GameEngine singleton instead of passing its reference through every constructor; simpler access in a single-app runtime, less explicit dependencies and harder isolated testing. Loading → Connection → Gameplay, no unnecessary lobby. Revisit initialization guards and async teardown only where needed.
-4. **Responsive layout — implemented, visual refinement pending.** Declarative per-view portrait/landscape positions/scales, per-state ownership, instead of scattered resize callbacks. Independent scaling creates inconsistent typography/spacing. Candidate prefers grouped Balance/Coin/Controls areas and separate centered logo, scaled as parents; planned, not implemented. Dynamic bounds and safe areas need real-device testing.
-5. **Assets and audio — implemented in sandbox and imported.** Pixi Assets bundles and @pixi/sound rather than Howler/manual parallel loading. Separate image/audio IDs and shared cache, concurrent SFX, one music track. Actual first-load strategy still needs profiling; remove obsolete demo assets and defer nonessential assets if needed. No artificial loading delay. Mobile unlock unverified; flip/land/win assets pending.
-6. **Networking boundary — implemented for connection/handshake.** Candidate rejected AI's layered transport/router/game proxy proposal. One NetworkManager singleton delegates to INetworkConnection; DrafteaConnection owns WebSocket/JSON. Typed subscriptions use class identity; private dispatch receives adapter callbacks. Alternative raw sockets in states was used only as a minimal proof. Request correlation for quote and placement is reported working; complete validation remains open. Matching Incoming/Outgoing names share logical operation name, not wire response type; candidate corrected AI naming proposal. Revisit adapter/session responsibilities during recovery, not generic RPC layers.
-7. **Internal events and domain model — implemented.** Ported candidate's Unity EventBus concept with typed class subscriptions, Set deduplication and snapshot dispatch. Separate network messages from game events; PlayerData emits BalanceChangedEvent after receiving server balance, BalanceView reads current data then subscribes. Alternative shared bus for raw network frames was rejected. Manual unsubscribe currently; automatic state subscription ownership deferred. Global singletons simplify access but complicate isolated tests.
-8. **Server authority and quotes — quote and first placement reported working; ack pending.** No local random outcome or optimistic balance. Views emit bet/side intent; quoted multiplier and round payout/result must originate on server. Potential payout preview may use bet × quoted multiplier. Invalidate old quotes on bet change; match reqId, bet and expiry before enabling Flip. Handle quote_changed and show applied multiplier if different. Do not hardcode fixture tiers. Verify amount precision and server rules.
-9. **Recovery and errors — planned.** Store sessionId, use hello on reconnect and reconcile welcome.openRound plus confirmed balance. Keep GameplayState active with interaction blocked while uncertain. Unique reqIds across reloads, deduplicate replayed replies and round acknowledgments, heartbeat ping/pong and bounded timeout/reconnect. A timeout means uncertain, not a lost bet; never blindly retry place_round. For INTERNAL show recoverable failure; for ROUND_OPEN reconcile, for QUOTE_EXPIRED refresh. Session replacement should not cause reconnect wars. Initial status text currently displays transport errors, no retry yet. Test with faults enabled and actual reload. Least certain area: missed/replayed reply ordering around round and ack; inspect server and run targeted fault tests.
-10. **Security — design constraint.** URL userId is mock identity, not authentication. Production needs authenticated short-lived credentials, WSS, server authorization, ledger/idempotency and validation, abuse controls and secure session lifecycle. DevTools can change UI and send arbitrary requests; no client code can protect real money by itself. Server must reject unauthorized/invalid requests. Do not store production secrets client-side or log session tokens in release.
-11. **Presentation and Turbo — planned.** Premium modern arcade direction; current Graphics coin is provisional. Animate the server result from either starting side; Turbo changes duration only, never result/ack semantics. Count up server payout, show confirmed balance. Timing/anticipation/celebration choices not yet tested; record actual alternatives and phone results later. Connection status text replaces misleading second progress bar.
-12. **UI reuse and constraints — partly implemented.** Balance, coin, bet and side selectors separated; callbacks and layouts isolated from transport. GameTexts constant object, DrafteaButton reuse and disabled unavailable bets subsequently implemented per conversation; verify actual source. Candidate wants premium textural skin; selected texture and NineSliceSprite planned. Keep scope small; prioritize quote/round vertical slice over aesthetic framework work.
-13. **Testing and scope — ongoing.** Candidate verified sandbox navigation/resizing/audio, original diagnostic handshake/balance/ping/quote, integrated client, raw WebSocket proof, EventBus, adapter connect/disconnect, typed handshake and initial gameplay controls. Client build reported successful after client-only erasableSyntaxOnly=false. Final device metrics, automated tests, full round closure, recovery and Turbo unverified. First place_round received and displayed per candidate; balance not yet updated via ack. Prefer a complete authoritative flow and honest gaps over extra features. Record time and cutoff per 12-hour/3-day brief; no invented metrics.
+I chose PixiJS because it is a mature rendering library for HTML5 games that gives me the freedom to build my own game architecture.
 
-Candidate rejected moving all of GameplayState into a single controller; plan narrow quote and round responsibilities instead. Visual direction chosen from Gemini alternatives and a simplified generated final mockup; actual assets and timings not verified.
+Phaser was a strong alternative and would have simplified development by providing built-in features such as scene management and input handling. However, I preferred having control over the framework, its architecture and how it evolves over time.
+
+The trade-off was spending additional development time implementing reusable systems that Phaser already provides.
+
+The game uses a lightweight 2D scene with a limited number of sprites and optimized WebP assets. I would expect it to perform well on low-end Android devices, although this has not been verified on physical low-end hardware.
+
+## 2. Reusing the framework across games
+
+I designed the framework so a second game could reuse states, layers, responsive layouts, audio, networking and UI components while defining its own gameplay and visuals.
+
+For five developers building twenty games over two years, I would keep PixiJS and publish the framework as a versioned package with documentation, automated tests and a starter project. Copying the code into each game would be simpler at first, but every shared fix would then have to be applied separately. With a package, each game could adopt updates on its own schedule.
+
+I would let the framework grow as new games introduce shared needs. Following the networking example, I would put analytics, in-app purchases, advertising and other third-party SDKs behind interfaces so games could switch providers without rewriting gameplay code. I would also add a shared localization system as games expand into new languages.
+
+## 3. Networking abstraction
+
+I considered using multiple abstraction layers for networking, but decided to keep the implementation simple with a single NetworkManager and a server-specific connection interface.
+
+I also chose to separate network messages from internal events, keeping server communication independent from local game notifications.
+
+With more time, I would add automated tests using a mock connection to simulate different server responses and connection failures.
+
+## 4. Server authority
+
+I decided to keep all game outcomes and balance calculations on the server. The client is responsible for player input and visual presentation.
+
+RoundController receives the official round result and GameplayState coordinates its presentation. The coin animation always follows the server result, regardless of playback speed or whether the player skips it.
+
+I also avoided optimistic balance updates, preferring to wait for server confirmation to prevent inconsistencies.
+
+## 5. Error handling and disconnections
+
+I implemented automatic retries for quote requests, with a limited number of attempts to avoid infinite loops. Failed initial connections offer a manual retry.
+
+Round requests are never automatically retried to avoid placing duplicate bets.
+
+A heartbeat mechanism detects connection loss and prompts the player to reload the game.
+
+With more time, I would implement automatic reconnection, session recovery and reconciliation of unfinished rounds using the server state.
+
+## 6. Security and real money
+
+I assume the client can always be manipulated. Since the server validates bets, determines outcomes and maintains the official balance, modifying the client should have no impact on real-money transactions.
+
+For production, I would also require authenticated sessions.
+
+## 7. Animation and game feel
+
+One of the first things I usually add to a game project is a tweening library, such as DOTween in Unity. For this project, I chose GSAP.
+
+Tweening is a simple and effective way to improve game feel, from subtle button animations to more complex sequences.
+
+For the coin flip, I combined scaling, rotation and easing to simulate a 3D effect using 2D graphics. I am particularly happy with the result.
+
+## 8. Turbo and Skip
+
+Turbo reduces the number of coin rotations and shortens the flight duration while preserving the result and celebration animations.
+
+Skip moves the animation timeline directly to its end, ensuring that all necessary callbacks are executed.
+
+Both features affect presentation only. The server result and round acknowledgement remain unchanged.
+
+## 9. Asset loading and optimization
+
+Given the small size of the game, I decided to preload all assets before gameplay to avoid interruptions during the first round.
+
+I reduced oversized textures and initially exported the graphics as PNG-8. That didn't reduce the initial download enough, so I switched to WebP.
+
+I could further reduce the coin textures from 512×512 to 256×256, but I chose to preserve their visual quality.
+
+## 10. AI-assisted development
+
+The AI initially proposed a networking architecture with multiple abstraction layers and proxies. I considered it unnecessarily complex and preferred a simpler approach based on my previous experience developing reusable frameworks in Unity.
+
+The AI initially proposed displaying a retry button when a quote request failed. I rejected this approach because requesting a quote is an internal operation that the player is unaware of. I preferred automatic retries with a limited number of attempts before requiring user intervention.
+
+## 11. Testing and limitations
+
+I manually tested the gameplay flow, responsive layouts, animations, audio, connection failures and startup performance under simulated network conditions.
+
+Given the time constraints, I prioritized manual testing and delivering a playable experience. Automated testing and physical low-end Android device testing remain pending.
+
+My biggest concern is connection recovery during an active round. I would address this by implementing session recovery and testing interruptions at every stage of the round lifecycle.
