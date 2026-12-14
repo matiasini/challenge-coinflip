@@ -5,6 +5,9 @@ export enum MessageId
     Hello = 'hello',
     Welcome = 'welcome',
 
+    Ping = 'ping',
+    Pong = 'pong',
+
     GetQuote = 'get_quote',
     Quote = 'quote',
 

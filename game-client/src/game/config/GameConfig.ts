@@ -10,6 +10,9 @@ export class GameConfig
     public static readonly CONNECTION_TIMEOUT_MS = 10000; // Separate deadline for opening the socket and receiving welcome.
     public static readonly REQUEST_TIMEOUT_MS = 10000; // Wait limit for place_round and ack_round replies.
 
+    public static readonly PING_INTERVAL_MS = 5000; // Check the connection every five seconds.
+    public static readonly PONG_TIMEOUT_MS = 10000; // Allow delayed replies before declaring a disconnect.
+
     // Quotes
     public static readonly QUOTE_TIMEOUT_MS = 5000; // Maximum wait for each quote reply.
     public static readonly QUOTE_MAX_RETRIES = 2; // Additional attempts after the initial request.

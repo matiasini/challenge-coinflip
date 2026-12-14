@@ -12,6 +12,8 @@ import { ConnectionErrorMessage } from '../../framework/network/messages/Connect
 import { DrafteaMessage } from './DrafteaMessage.ts';
 import { MessageId } from './MessageId.ts';
 
+import { OutgoingPingMessage } from './messages/outgoing/OutgoingPingMessage.ts';
+import { IncomingPingMessage } from './messages/incoming/IncomingPingMessage.ts';
 import { IncomingHelloMessage } from './messages/incoming/IncomingHelloMessage.ts';
 import type { WelcomeMessageData } from './messages/incoming/IncomingHelloMessage.ts';
 import { IncomingGetQuoteMessage } from './messages/incoming/IncomingGetQuoteMessage.ts';
@@ -24,6 +26,10 @@ export class DrafteaConnection implements INetworkConnection
     private readonly url: string;
 
     private socket: WebSocket | null = null;
+
+    private pingInterval?: number;
+    private pongTimeout?: number;
+    private pendingPingId: string | null = null;
 
     private onMessage: ((message: NetworkMessage) => void) | null = null;
 
@@ -87,6 +93,7 @@ export class DrafteaConnection implements INetworkConnection
 
         socket.onclose = (event) =>
         {
+            this.stopHeartbeat();
             this.socket = null;
 
             if (GameConfig.DEBUG_NETWORK)
@@ -102,6 +109,7 @@ export class DrafteaConnection implements INetworkConnection
 
     public disconnect(): void
     {
+        this.stopHeartbeat();
         const socket = this.socket;
         if (!socket)
         {
@@ -163,6 +171,59 @@ export class DrafteaConnection implements INetworkConnection
         return reqId;
     }
 
+    private startHeartbeat(): void
+    {
+        if (this.pingInterval === undefined)
+        {
+            this.pingInterval = window.setInterval(this.sendPing, GameConfig.PING_INTERVAL_MS);
+        }
+    }
+
+    private stopHeartbeat(): void
+    {
+        window.clearInterval(this.pingInterval);
+        window.clearTimeout(this.pongTimeout);
+        this.pingInterval = undefined;
+        this.pongTimeout = undefined;
+        this.pendingPingId = null;
+    }
+
+    private readonly sendPing = (): void =>
+    {
+        if (this.pendingPingId || !this.isConnected())
+        {
+            return;
+        }
+
+        this.pendingPingId = this.send(new OutgoingPingMessage());
+        if (!this.pendingPingId)
+        {
+            this.onHeartbeatFailed();
+            return;
+        }
+
+        this.pongTimeout = window.setTimeout(this.onHeartbeatFailed, GameConfig.PONG_TIMEOUT_MS);
+    };
+
+    private onPong(message: IncomingPingMessage): void
+    {
+        if (!this.pendingPingId || message.reqId !== this.pendingPingId)
+        {
+            return;
+        }
+
+        window.clearTimeout(this.pongTimeout);
+        this.pongTimeout = undefined;
+        this.pendingPingId = null;
+    }
+
+    private readonly onHeartbeatFailed = (): void =>
+    {
+        // disconnect() detaches onclose, so notify listeners here exactly once.
+        this.disconnect();
+        this.onMessage?.(new DisconnectedMessage(1006, 'Heartbeat failed'));
+    };
+
     private handleMessage(data: unknown): void
     {
         if (GameConfig.DEBUG_NETWORK)
@@ -199,8 +260,12 @@ export class DrafteaConnection implements INetworkConnection
 
         switch (json.type)
         {
-            case MessageId.Welcome:
+            case MessageId.Pong:
+                this.onPong(new IncomingPingMessage(json));
+                break;
 
+            case MessageId.Welcome:
+                this.startHeartbeat();
                 this.onMessage?.(new IncomingHelloMessage(json as WelcomeMessageData));
 
                 break;
