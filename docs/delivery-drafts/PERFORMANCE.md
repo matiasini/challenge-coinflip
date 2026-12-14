@@ -1,25 +1,9 @@
-# Performance — working draft | 12 December 2026
+# Performance
 
-Brief target: first interactive within 3 seconds on 1.6 Mbps down / 750 kbps up / 150 ms latency. No measured performance results yet. A successful desktop run is not evidence of meeting the target.
+I tested the game in Chrome on a Mac using the challenge’s network profile of 1.6 Mbps download, 750 kbps upload and 150 ms latency. I measured from the start of navigation until the Flip button was enabled with a valid quote. The first run took 14.00 seconds.
 
-## Current manual verification (candidate-reported)
-| Check | Result / environment |
-|---|---|
-| Sandbox navigation, responsive/fixed and audio | Functional on development setup; no recorded timings |
-| Integrated client, raw WebSocket, adapter, handshake | Functional on local Mac/Chrome with server faults off |
-| TypeScript + Vite build | Reported passing after client tsconfig change; output sizes not provided |
-| Balance/coin and bet/side selectors | Reported working; layout polish pending; availability refactor reported, edge-case tests pending |
+I reduced oversized textures and tried PNG-8 compression. The two coin faces were still slow to load, so I switched the game graphics to WebP and kept the background as a JPEG. This brought the time to the first playable bet down to about 4 seconds, roughly one second above the target.
 
-## Measurements to perform on production build
-| Metric | Method | Result | Action/retest |
-|---|---|---|---|
-| First interactive | Cold cache, specified throttle; navigation to enabled Flip with valid quote | TBD | TBD |
-| First-load size | Network transferred bytes, JS/assets breakdown; distinguish raw/gzip | TBD | TBD |
-| Frame time/FPS during flip | Real phone or named emulation, profiler | TBD | TBD |
-| Layout/touch | 390×844, landscape, desktop, low-end Android if available | TBD | TBD |
-| Audio unlock | Real mobile browser, first tap and flip/land/win | TBD | TBD |
-| Recovery | Faults on, disconnect/reload mid-round; verify correct replay and no duplicate round | TBD | TBD |
+The optimized images and audio total 368 KB on disk. I didn’t record the full transfer size of the optimized first load, including JavaScript.
 
-Record device/browser, build SHA, throttle, cache conditions and server latency. Repeat runs and report variation. Capture profiler/network screenshots. Consider unused asset removal, critical bundle size, DPR and text/render costs only after measurements. No artificial delays in production. Do not claim optimizations without before/after evidence.
-
-Later candidate-reported: server quote and first place_round worked on development setup; no measured timings, build sizes, current build SHA or device results. Ack and repeated-round tests pending. Premium mockup is not evidence of runtime performance.
+I kept the coin textures at 512×512 to preserve detail. My next experiment would be to compare them with 256×256 versions on a phone and measure how much time that saves.
