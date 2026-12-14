@@ -6,6 +6,7 @@ export class GameTexts
     public static readonly LoadingFailed = 'label.loadingFailed';
     public static readonly Connecting = 'label.connecting';
     public static readonly InitializingSession = 'label.initializingSession';
+    public static readonly ConnectionTimeout = 'label.connectionTimeout';
     public static readonly ConnectionFailed = 'label.connectionFailed';
     public static readonly Disconnected = 'label.disconnected';
     public static readonly Reconnecting = 'label.reconnecting';
@@ -49,6 +50,7 @@ export class GameTexts
         [GameTexts.LoadingFailed, 'Loading failed'],
         [GameTexts.Connecting, 'Connecting'],
         [GameTexts.InitializingSession, 'Initializing session'],
+        [GameTexts.ConnectionTimeout, 'Connection timed out'],
         [GameTexts.ConnectionFailed, 'Connection failed'],
         [GameTexts.Disconnected, 'Disconnected'],
         [GameTexts.Reconnecting, 'Reconnecting'],

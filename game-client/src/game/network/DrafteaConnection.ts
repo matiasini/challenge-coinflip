@@ -102,7 +102,19 @@ export class DrafteaConnection implements INetworkConnection
 
     public disconnect(): void
     {
-        this.socket?.close();
+        const socket = this.socket;
+        if (!socket)
+        {
+            return;
+        }
+
+        // A cancelled attempt must not dispatch late events into the next connection.
+        this.socket = null;
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        socket.close();
     }
 
     public isConnected(): boolean

@@ -10,6 +10,9 @@ import { ConnectedMessage } from '../../framework/network/messages/ConnectedMess
 import { DisconnectedMessage } from '../../framework/network/messages/DisconnectedMessage.ts';
 import { ConnectionErrorMessage } from '../../framework/network/messages/ConnectionErrorMessage.ts';
 
+import type { Button } from '../../framework/ui/Button.ts';
+import { button, image } from '../views/AreaElements.ts';
+import { IncomingErrorMessage } from '../network/messages/incoming/IncomingErrorMessage.ts';
 import { ImageId } from '../GameAssets.ts';
 import { markStartup, StartupMilestone } from '../StartupTiming.ts';
 import { GameStateId } from '../GameStateId.ts';
@@ -24,6 +27,9 @@ export class ConnectionState extends AbstractState
     private background!: Sprite;
 
     private statusText!: Text;
+    private retryButton!: Button;
+    private connectionTimeout?: number;
+    private helloRequestId: string | null = null;
 
     private statusMessage: string = GameTexts.getText(GameTexts.Connecting);
     private animateStatus: boolean = true;
@@ -46,16 +52,62 @@ export class ConnectionState extends AbstractState
         this.background = this.addElement(Sprite.from(ImageId.Background), GameLayer.Background);
         this.background.setSize(this.engine.viewport.info);
         this.createStatusText();
+        this.createRetryButton();
         this.subscribeMessages();
+        this.startConnection();
+    }
 
-        NetworkManager.instance.connect();
+    private createRetryButton(): void
+    {
+        const background = image(ImageId.ButtonMainGold, 200, 54, 0, 0);
+        const retry = button(background, GameTexts.getText(GameTexts.Retry), 22, this.startConnection);
+        this.retryButton = this.addElement(retry, GameLayer.UI, ConnectionLayout.retryButton);
+    }
+
+    private readonly startConnection = (): void =>
+    {
+        if (this.connectionTimeout !== undefined)
+        {
+            return;
+        }
+
+        this.retryButton.visible = false;
+        this.setStatus(GameTexts.getText(GameTexts.Connecting));
+        this.startTimeout();
+
+        try
+        {
+            NetworkManager.instance.connect();
+        }
+        catch (error)
+        {
+            console.error('[ConnectionState] Unable to open socket:', error);
+            this.setError(GameTexts.getText(GameTexts.ConnectionFailed));
+        }
+    };
+
+    private startTimeout(): void
+    {
+        window.clearTimeout(this.connectionTimeout);
+        this.connectionTimeout = window.setTimeout(() =>
+        {
+            this.setError(GameTexts.getText(GameTexts.ConnectionTimeout));
+        }, GameConfig.CONNECTION_TIMEOUT_MS);
+    }
+
+    private clearAttempt(): void
+    {
+        window.clearTimeout(this.connectionTimeout);
+        this.connectionTimeout = undefined;
+        this.helloRequestId = null;
     }
 
     private createStatusText(): void
     {
         this.statusText = new Text(
             {
-                text: GameTexts.getText(GameTexts.Connecting),
+                // LayoutManager measures the label once. Reserve space for the longest status.
+                text: GameTexts.getText(GameTexts.ConnectionTimeout),
                 style:
                     {
                         fill: 0xffffff,
@@ -107,6 +159,9 @@ export class ConnectionState extends AbstractState
 
     private setError(message: string): void
     {
+        this.clearAttempt();
+        NetworkManager.instance.disconnect();
+        this.retryButton.visible = true;
         this.setStatus(message, false);
 
         this.statusText.style.fill = 0xff7777;
@@ -119,6 +174,7 @@ export class ConnectionState extends AbstractState
         NetworkManager.instance.subscribe(ConnectedMessage, this.onConnected);
         NetworkManager.instance.subscribe(DisconnectedMessage, this.onDisconnected);
         NetworkManager.instance.subscribe(ConnectionErrorMessage, this.onConnectionError);
+        NetworkManager.instance.subscribe(IncomingErrorMessage, this.onHelloError);
         NetworkManager.instance.subscribe(IncomingHelloMessage, this.onWelcome);
     }
 
@@ -127,11 +183,27 @@ export class ConnectionState extends AbstractState
         NetworkManager.instance.unsubscribe(ConnectedMessage, this.onConnected);
         NetworkManager.instance.unsubscribe(DisconnectedMessage, this.onDisconnected);
         NetworkManager.instance.unsubscribe(ConnectionErrorMessage, this.onConnectionError);
+        NetworkManager.instance.unsubscribe(IncomingErrorMessage, this.onHelloError);
         NetworkManager.instance.unsubscribe(IncomingHelloMessage, this.onWelcome);
     }
 
+    private readonly onHelloError = (message: IncomingErrorMessage): void =>
+    {
+        if (this.helloRequestId && message.reqId === this.helloRequestId)
+        {
+            this.setError(GameTexts.getText(GameTexts.ConnectionFailed));
+        }
+    };
+
     private readonly onWelcome = (message: IncomingHelloMessage): void =>
     {
+        if (!this.helloRequestId || message.reqId !== this.helloRequestId)
+        {
+            return;
+        }
+
+        this.clearAttempt();
+
         if (GameConfig.DEBUG_NETWORK)
         {
             console.log('[ConnectionState] Welcome received');
@@ -157,7 +229,12 @@ export class ConnectionState extends AbstractState
 
         this.setStatus(GameTexts.getText(GameTexts.InitializingSession));
 
-        NetworkManager.instance.send(new OutgoingHelloMessage(GameConfig.CLIENT_VERSION));
+        this.startTimeout();
+        this.helloRequestId = NetworkManager.instance.send(new OutgoingHelloMessage(GameConfig.CLIENT_VERSION));
+        if (!this.helloRequestId)
+        {
+            this.setError(GameTexts.getText(GameTexts.ConnectionFailed));
+        }
     };
     
     private readonly onDisconnected = (message: DisconnectedMessage): void =>
@@ -180,5 +257,10 @@ export class ConnectionState extends AbstractState
     protected override onDestroy(): void
     {
         this.unsubscribeMessages();
+        if (this.connectionTimeout !== undefined)
+        {
+            this.clearAttempt();
+            NetworkManager.instance.disconnect();
+        }
     }
 }

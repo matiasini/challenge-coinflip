@@ -7,6 +7,7 @@ export class GameConfig
     // Network
     public static readonly SERVER_URL = 'ws://localhost:8081'; // WebSocket origin, including the port.
     public static readonly DEFAULT_USER_ID = 'test'; // Player identifier for the local mock server.
+    public static readonly CONNECTION_TIMEOUT_MS = 10000; // Separate deadline for opening the socket and receiving welcome.
     public static readonly REQUEST_TIMEOUT_MS = 10000; // Wait limit for place_round and ack_round replies.
 
     // Betting
