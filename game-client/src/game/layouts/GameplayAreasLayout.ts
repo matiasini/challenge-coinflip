@@ -18,6 +18,11 @@ function landscape(x: number, y: number, width: number, height: number): LayoutP
 export const GameplayAreasLayout =
 {
     logo: { portrait: portrait(40, 56, 254), landscape: landscape(422, 28, 204, 44) },
+    sound:
+    {
+        portrait: { x: 1, offsetX: -32, y: 40 / 844, width: 36 / 390, height: 36 / 844, scaleMode: ScaleMode.Fit, maxScale: 44 / 128 },
+        landscape: { x: 1, offsetX: -32, y: 28 / 390, height: 36 / 390, scaleMode: ScaleMode.Height, maxScale: 44 / 128 }
+    },
     balance: { portrait: portrait(119, 78), landscape: landscape(211, 90, 380, 66) },
     coin: { portrait: portrait(316, 296), landscape: landscape(211, 256, 380, 250) },
     controls: { portrait: portrait(653, 362), landscape: landscape(633, 219, 380, 324) }

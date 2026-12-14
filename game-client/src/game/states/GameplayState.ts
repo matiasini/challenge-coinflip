@@ -1,4 +1,5 @@
-import { Sprite } from 'pixi.js';
+import { Assets, Sprite } from 'pixi.js';
+import { Button } from '../../framework/ui/Button.ts';
 import { GameLayer } from '../../framework/GameLayers.ts';
 import { Orientation, type ViewportInfo } from '../../framework/layout/ViewportManager.ts';
 import { AbstractState } from '../../framework/AbstractState.ts';
@@ -48,6 +49,7 @@ export class GameplayState extends AbstractState
     {
         this.createBackground();
         this.createLogo();
+        this.createSoundButton();
         this.createBalanceArea();
         this.createCoinArea();
         this.quoteController = new QuoteController(this.onQuoteChanged);
@@ -70,6 +72,25 @@ export class GameplayState extends AbstractState
         const logo = Sprite.from(ImageId.LogoFlipCoin);
         logo.anchor.set(0.5);
         this.addElement(logo, GameLayer.UI, GameplayAreasLayout.logo);
+    }
+
+    private createSoundButton(): void
+    {
+        const audio = this.engine.audio;
+        const soundOn = Assets.get(ImageId.SoundOn);
+        const soundOff = Assets.get(ImageId.SoundOff);
+
+        const button = new Button(
+        {
+            texture: audio.isMuted ? soundOff : soundOn,
+            onTap: () =>
+            {
+                audio.setMuted(!audio.isMuted);
+                button.setTexture(audio.isMuted ? soundOff : soundOn);
+            }
+        });
+
+        this.addElement(button, GameLayer.UI, GameplayAreasLayout.sound);
     }
 
     private createBalanceArea(): void

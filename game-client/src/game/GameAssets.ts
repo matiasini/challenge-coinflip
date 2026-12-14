@@ -4,6 +4,8 @@ import '@pixi/sound';
 import logoFlipCoinUrl from '../assets/LogoFlipCoin.png';
 import buttonMinusUrl from '../assets/buttons/btnMinus.png';
 import buttonPlusUrl from '../assets/buttons/btnPlus.png';
+import soundOnUrl from '../assets/buttons/btn_soundEnable.png';
+import soundOffUrl from '../assets/buttons/btn_soundDisable.png';
 import sectionContainerUrl from '../assets/buttons/sectionContainer.png';
 import backgroundUrl from '../assets/background.jpg';
 import darkContainerUrl from '../assets/darkContainer.png';
@@ -24,6 +26,8 @@ export enum ImageId
     LogoFlipCoin = 'image_logo_flip_coin',
     ButtonMinus = 'image_button_minus',
     ButtonPlus = 'image_button_plus',
+    SoundOn = 'image_sound_on',
+    SoundOff = 'image_sound_off',
     SectionContainer = 'image_section_container',
     Background = 'image_background',
     DarkContainer = 'image_dark_container',
@@ -60,6 +64,8 @@ export class GameAssets
                 [ImageId.LogoFlipCoin]: logoFlipCoinUrl,
                 [ImageId.ButtonMinus]: buttonMinusUrl,
                 [ImageId.ButtonPlus]: buttonPlusUrl,
+                [ImageId.SoundOn]: soundOnUrl,
+                [ImageId.SoundOff]: soundOffUrl,
                 [ImageId.SectionContainer]: sectionContainerUrl,
                 [ImageId.DarkContainer]: darkContainerUrl,
                 [ImageId.ButtonCasino]: buttonCasinoUrl,

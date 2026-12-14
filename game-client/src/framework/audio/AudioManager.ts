@@ -91,6 +91,11 @@ export class AudioManager
         }
     }
 
+    public get isMuted(): boolean
+    {
+        return sound.context.muted;
+    }
+
     public setMuted(muted: boolean): void
     {
         if (muted)
