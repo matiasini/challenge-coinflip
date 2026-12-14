@@ -112,7 +112,6 @@ export class GameplayState extends AbstractState
     }
 
     // Player balance and selection
-
     private readonly onBalanceChanged = (event: BalanceChangedEvent): void =>
     {
         if (this.roundController.isIdle)
@@ -132,7 +131,6 @@ export class GameplayState extends AbstractState
     };
 
     // Quotes and round placement
-
     private readonly onQuoteChanged = (quote: QuoteData | null): void =>
     {
         if (this.roundController.isIdle)
