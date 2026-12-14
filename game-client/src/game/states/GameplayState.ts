@@ -130,11 +130,17 @@ export class GameplayState extends AbstractState
     };
 
     // Quotes and round placement
-    private readonly onQuoteChanged = (quote: QuoteData | null): void =>
+    private readonly onQuoteChanged = (quote: QuoteData | null, loading = false): void =>
     {
         if (this.roundController.isIdle)
         {
             this.controls.setQuote(quote);
+            this.controls.setWaiting(loading);
+            if (loading)
+            {
+                return;
+            }
+
             const canFlip = this.roundController.canPlaceRound(this.controls.bet, quote);
             this.controls.showFlip(this.onFlipPressed, canFlip);
 
@@ -149,6 +155,7 @@ export class GameplayState extends AbstractState
     {
         if (this.roundController.isIdle)
         {
+            this.controls.setWaiting(false);
             this.controls.showQuoteRetry(this.onRetryQuote);
         }
     };

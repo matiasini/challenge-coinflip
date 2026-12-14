@@ -209,6 +209,12 @@ export class ControlsArea extends Container
         this.flip.setEnabled(false, !waiting);
         if (waiting)
         {
+            if (this.spinner.visible)
+            {
+                return;
+            }
+
+            this.flip.setText(GameTexts.getText(GameTexts.Flip));
             this.turboSwitch.visible = true;
             this.spinnerDelay = window.setTimeout(() =>
             {

@@ -8,7 +8,7 @@ import { OutgoingGetQuoteMessage } from '../network/messages/outgoing/OutgoingGe
 
 export class QuoteController
 {
-    private readonly onQuoteChanged: (quote: QuoteData | null) => void;
+    private readonly onQuoteChanged: (quote: QuoteData | null, loading?: boolean) => void;
     private readonly onQuoteFailed: () => void;
     private currentQuote: QuoteData | null = null;
     private pendingQuoteRequest: { reqId: string; bet: number } | null = null;
@@ -17,7 +17,7 @@ export class QuoteController
     private retryCount = 0;
     private expiryTimer: number | undefined;
 
-    constructor(onQuoteChanged: (quote: QuoteData | null) => void, onQuoteFailed: () => void)
+    constructor(onQuoteChanged: (quote: QuoteData | null, loading?: boolean) => void, onQuoteFailed: () => void)
     {
         this.onQuoteChanged = onQuoteChanged;
         this.onQuoteFailed = onQuoteFailed;
@@ -33,13 +33,14 @@ export class QuoteController
 
     public requestQuote(bet: number): void
     {
-        this.clearQuote();
-
         if (!Number.isInteger(bet) || bet < GameConfig.MIN_BET || bet > GameConfig.MAX_BET)
         {
+            this.clearQuote();
             return;
         }
 
+        this.resetQuote();
+        this.onQuoteChanged(null, true);
         this.sendQuoteRequest(bet);
     }
 
@@ -47,6 +48,7 @@ export class QuoteController
     {
         if (!NetworkManager.instance.isConnected())
         {
+            this.clearQuote();
             return;
         }
 
@@ -99,7 +101,7 @@ export class QuoteController
             return;
         }
 
-        this.clearPendingRequest();
+        this.clearQuote();
     };
 
     private readonly onQuoteReceived = (message: IncomingGetQuoteMessage): void =>
@@ -143,7 +145,7 @@ export class QuoteController
         this.pendingQuoteRequest = null;
     }
 
-    public readonly clearQuote = (): void =>
+    private resetQuote(): void
     {
         this.clearPendingRequest();
         window.clearTimeout(this.retryTimer);
@@ -152,6 +154,11 @@ export class QuoteController
         window.clearTimeout(this.expiryTimer);
         this.expiryTimer = undefined;
         this.currentQuote = null;
+    }
+
+    public readonly clearQuote = (): void =>
+    {
+        this.resetQuote();
         this.onQuoteChanged(null);
     };
 
@@ -160,6 +167,6 @@ export class QuoteController
         NetworkManager.instance.unsubscribe(IncomingGetQuoteMessage, this.onQuoteReceived);
         NetworkManager.instance.unsubscribe(IncomingErrorMessage, this.onServerError);
         NetworkManager.instance.unsubscribe(DisconnectedMessage, this.clearQuote);
-        this.clearQuote();
+        this.resetQuote();
     }
 }
