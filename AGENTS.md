@@ -1,6 +1,6 @@
 # Draftea Coin Flip — agent instructions
 
-Read `docs/work/HANDOFF.md`, `ROADMAP.md`, `VISUAL\_SPEC.md` and `references/BRIEF.md` within `docs/work/` before major work. Actual source and original brief take precedence over reconstructed notes. Do not silently treat proposed work as shipped.
+If available locally, read `.local/coinflip-notes/work/HANDOFF.md`, `ROADMAP.md`, `VISUAL\_SPEC.md` and `references/BRIEF.md` within `.local/coinflip-notes/work/` before major work. Actual source and original brief take precedence over reconstructed notes. Do not silently treat proposed work as shipped.
 
 ## Workflow
 
@@ -34,11 +34,11 @@ Read `docs/work/HANDOFF.md`, `ROADMAP.md`, `VISUAL\_SPEC.md` and `references/BRI
 
 After each completed development milestone:
 
-- Update docs/work/HANDOFF.md.
+- Update .local/coinflip-notes/work/HANDOFF.md.
 
-- Update docs/work/ROADMAP.md.
+- Update .local/coinflip-notes/work/ROADMAP.md.
 
-- Update relevant documents in docs/delivery-drafts/.
+- Update relevant documents in docs/.
 
 - Record significant architectural decisions in DECISIONS.md.
 
