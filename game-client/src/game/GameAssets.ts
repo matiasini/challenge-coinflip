@@ -57,10 +57,9 @@ export class GameAssets
 {
     public static register(): void
     {
-        Assets.add({ alias: ImageId.Background, src: backgroundUrl });
-
         Assets.addBundle(AssetBundle.Main,
             {
+                [ImageId.Background]: backgroundUrl,
                 [ImageId.LogoFlipCoin]: logoFlipCoinUrl,
                 [ImageId.ButtonMinus]: buttonMinusUrl,
                 [ImageId.ButtonPlus]: buttonPlusUrl,
