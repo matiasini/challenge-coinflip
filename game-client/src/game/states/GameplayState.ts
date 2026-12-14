@@ -3,6 +3,7 @@ import { GameLayer } from '../../framework/GameLayers.ts';
 import { Orientation, type ViewportInfo } from '../../framework/layout/ViewportManager.ts';
 import { AbstractState } from '../../framework/AbstractState.ts';
 import { ImageId } from '../GameAssets.ts';
+import { markStartup, StartupMilestone } from '../StartupTiming.ts';
 import { GameStateId } from '../GameStateId.ts';
 
 import { EventBus } from '../../framework/events/EventBus.ts';
@@ -55,6 +56,7 @@ export class GameplayState extends AbstractState
         this.onResize(this.engine.viewport.info);
 
         EventBus.subscribe(BalanceChangedEvent, this.onBalanceChanged);
+        markStartup(StartupMilestone.GameplayReady);
         this.quoteController.requestQuote(this.controls.bet);
     }
 
@@ -115,7 +117,13 @@ export class GameplayState extends AbstractState
         if (this.roundController.isIdle)
         {
             this.controls.setQuote(quote);
-            this.controls.setFlipEnabled(this.roundController.canPlaceRound(this.controls.bet, quote));
+            const canFlip = this.roundController.canPlaceRound(this.controls.bet, quote);
+            this.controls.setFlipEnabled(canFlip);
+
+            if (canFlip)
+            {
+                markStartup(StartupMilestone.FirstBetReady);
+            }
         }
     };
 

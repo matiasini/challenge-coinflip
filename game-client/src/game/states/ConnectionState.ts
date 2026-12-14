@@ -10,6 +10,7 @@ import { DisconnectedMessage } from '../../framework/network/messages/Disconnect
 import { ConnectionErrorMessage } from '../../framework/network/messages/ConnectionErrorMessage.ts';
 
 import { ImageId } from '../GameAssets.ts';
+import { markStartup, StartupMilestone } from '../StartupTiming.ts';
 import { GameStateId } from '../GameStateId.ts';
 import { ConnectionLayout } from '../layouts/ConnectionLayout.ts';
 import { OutgoingHelloMessage } from '../network/messages/outgoing/OutgoingHelloMessage.ts';
@@ -142,6 +143,7 @@ export class ConnectionState extends AbstractState
         PlayerData.instance.setUserId(message.userId);
         PlayerData.instance.setBalance(message.balance);
 
+        markStartup(StartupMilestone.SessionReady);
         this.changeState(GameStateId.Gameplay);
     };
     

@@ -1,6 +1,7 @@
 import { GameEngine } from './framework/GameEngine.ts';
 
 import { GameAssets } from './game/GameAssets.ts';
+import { markStartup, StartupMilestone } from './game/StartupTiming.ts';
 import { GameStateId } from './game/GameStateId.ts';
 
 import { LoadingState } from './game/states/LoadingState.ts';
@@ -22,6 +23,7 @@ async function main(): Promise<void>
             antialias: true
         });
 
+    markStartup(StartupMilestone.EngineReady);
     GameAssets.register();
 
     NetworkManager.instance.initialize(new DrafteaConnection('ws://localhost:8081/games/coinflip?userId=test'));

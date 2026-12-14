@@ -6,6 +6,7 @@ import { GameLayer } from '../../framework/GameLayers.ts';
 import { Loader } from '../../framework/ui/Loader.ts';
 
 import { AssetBundle, ImageId } from '../GameAssets.ts';
+import { markStartup, StartupMilestone } from '../StartupTiming.ts';
 import { GameStateId } from '../GameStateId.ts';
 import { LoadingLayout } from '../layouts/LoadingLayout.ts';
 import { GameTexts } from '../config/GameTexts.ts';
@@ -68,6 +69,7 @@ export class LoadingState extends AbstractState
 
         await Promise.all([background, main]);
         
+        markStartup(StartupMilestone.AssetsReady);
         this.onLoadComplete();
     }
 
