@@ -27,6 +27,7 @@ export class DrafteaConnection implements INetworkConnection
 
     private readonly url: string;
 
+    private nextRequestId = Date.now();
     private socket: WebSocket | null = null;
 
     private pingInterval?: number;
@@ -144,7 +145,7 @@ export class DrafteaConnection implements INetworkConnection
             throw new Error('Draftea socket is not connected');
         }
 
-        const reqId = this.generateRequestId();
+        const reqId = String(this.nextRequestId++);
         
         const data =
             {
@@ -299,10 +300,5 @@ export class DrafteaConnection implements INetworkConnection
                 console.warn('[Draftea] Unhandled message:', json.type);
                 break;
         }
-    }
-
-    private generateRequestId(): string
-    {
-        return crypto.randomUUID();
     }
 }
