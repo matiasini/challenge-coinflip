@@ -23,6 +23,8 @@ import type { IncomingPlaceRoundMessageData } from './messages/incoming/Incoming
 
 export class DrafteaConnection implements INetworkConnection
 {
+    private static readonly HEARTBEAT_FAILURE_CODE = 4000;
+
     private readonly url: string;
 
     private socket: WebSocket | null = null;
@@ -221,7 +223,7 @@ export class DrafteaConnection implements INetworkConnection
     {
         // disconnect() detaches onclose, so notify listeners here exactly once.
         this.disconnect();
-        this.onMessage?.(new DisconnectedMessage(1006, 'Heartbeat failed'));
+        this.onMessage?.(new DisconnectedMessage(DrafteaConnection.HEARTBEAT_FAILURE_CODE, 'Heartbeat failed'));
     };
 
     private handleMessage(data: unknown): void
