@@ -37,6 +37,8 @@ export class GameTexts
     public static readonly InsufficientBalance = 'label.insufficientBalance';
     public static readonly RoundPending = 'label.roundPending';
     public static readonly RoundFailed = 'label.roundFailed';
+    public static readonly QuoteUnavailable = 'label.quoteUnavailable';
+    public static readonly ChangeBet = 'label.changeBet';
     public static readonly QuoteExpired = 'label.quoteExpired';
     public static readonly SessionReplaced = 'label.sessionReplaced';
 
@@ -72,6 +74,8 @@ export class GameTexts
         [GameTexts.InsufficientBalance, 'Insufficient balance'],
         [GameTexts.RoundPending, 'Awaiting round confirmation'],
         [GameTexts.RoundFailed, 'Unable to complete round'],
+        [GameTexts.QuoteUnavailable, 'Unavailable'],
+        [GameTexts.ChangeBet, 'Change bet'],
         [GameTexts.QuoteExpired, 'Quote expired'],
         [GameTexts.SessionReplaced, 'Session opened on another device'],
         [GameTexts.EmptyValue, '—']

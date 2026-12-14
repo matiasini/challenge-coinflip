@@ -10,6 +10,11 @@ export class GameConfig
     public static readonly CONNECTION_TIMEOUT_MS = 10000; // Separate deadline for opening the socket and receiving welcome.
     public static readonly REQUEST_TIMEOUT_MS = 10000; // Wait limit for place_round and ack_round replies.
 
+    // Quotes
+    public static readonly QUOTE_TIMEOUT_MS = 5000; // Maximum wait for each quote reply.
+    public static readonly QUOTE_MAX_RETRIES = 2; // Additional attempts after the initial request.
+    public static readonly QUOTE_RETRY_DELAY_MS = 500; // Pause before retrying a temporary failure.
+
     // Betting
     public static readonly MIN_BET = 1; // Lowest integer bet accepted by the server.
     public static readonly MAX_BET = 5000; // Server bet limit before applying the player's balance.

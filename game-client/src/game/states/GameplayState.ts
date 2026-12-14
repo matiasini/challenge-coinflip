@@ -106,7 +106,6 @@ export class GameplayState extends AbstractState
     private createControlsArea(): void
     {
         this.controls = new ControlsArea(PlayerData.instance.balance, this.onBetChanged);
-        this.controls.setOnFlip(this.onFlipPressed);
         this.controls.setOnSkip(this.onSkipPressed);
         this.addElement(this.controls, GameLayer.UI, GameplayAreasLayout.controls);
     }
@@ -137,7 +136,7 @@ export class GameplayState extends AbstractState
         {
             this.controls.setQuote(quote);
             const canFlip = this.roundController.canPlaceRound(this.controls.bet, quote);
-            this.controls.setFlipEnabled(canFlip);
+            this.controls.showFlip(this.onFlipPressed, canFlip);
 
             if (canFlip)
             {
@@ -148,7 +147,15 @@ export class GameplayState extends AbstractState
 
     private readonly onQuoteFailed = (): void =>
     {
-        console.warn('[GameplayState] Unable to retrieve quote');
+        if (this.roundController.isIdle)
+        {
+            this.controls.showQuoteRetry(this.onRetryQuote);
+        }
+    };
+
+    private readonly onRetryQuote = (): void =>
+    {
+        this.quoteController.requestQuote(this.controls.bet);
     };
 
     private readonly onFlipPressed = (): void =>

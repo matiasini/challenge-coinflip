@@ -176,14 +176,18 @@ export class ControlsArea extends Container
         this.skipButton.visible = false;
     }
 
-    public setOnFlip(callback: () => void): void
+    public showFlip(onFlip: () => void, enabled: boolean): void
     {
-        this.flip.setOnTap(callback);
+        this.flip.setText(GameTexts.getText(GameTexts.Flip));
+        this.flip.setOnTap(onFlip);
+        this.flip.setEnabled(enabled);
     }
 
-    public setFlipEnabled(enabled: boolean): void
+    public showQuoteRetry(onRetry: () => void): void
     {
-        this.flip.setEnabled(enabled);
+        this.flip.setText(GameTexts.getText(GameTexts.Retry));
+        this.flip.setOnTap(onRetry);
+        this.flip.setEnabled(true);
     }
 
     public setBetEnabled(enabled: boolean): void
